@@ -1,0 +1,21 @@
+
+sudo su
+
+conda create -n rekall python=3.8 pip
+
+conda activate rekall
+
+pip install -r requirements.txt
+
+
+
+add to .bash_aliases
+
+function rekallArgs()
+{
+    <path_to_repo>/drakvuf/rekall/getDrakRekallOptions.sh $@
+}
+
+so you can use it in DRAKVUF command
+
+drakvuf -d <vm_name> $(rekallArgs <path_to_rekall_dir> [-s --short]) -v

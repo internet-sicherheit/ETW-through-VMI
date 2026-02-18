@@ -1,0 +1,10 @@
+[package]
+name = "etw-manifest"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Parser and Rust structures to work with Microsoft Windows instrumentation manifests."
+
+[dependencies]
+uuid = "1.6.1"
+xml-rs = "0.8.19"

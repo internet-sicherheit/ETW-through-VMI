@@ -1,0 +1,210 @@
+#!/bin/bash
+
+FMT_RESET="\e[0m"
+
+FMT_BOLD="\e[1m"
+FMT_UNBOLD="\e[21m"
+
+FG_DARK_BLACK="\e[30m"
+FG_LIGHT_BLACK="\e[90m"
+FG_DARK_RED="\e[31m"
+FG_LIGHT_RED="\e[91m"
+FG_DARK_GREEN="\e[32m"
+FG_LIGHT_GREEN="\e[92m"
+FG_DARK_YELLOW="\e[33m"
+FG_LIGHT_YELLOW="\e[93m"
+FG_DARK_BLUE="\e[34m"
+FG_LIGHT_BLUE="\e[94m"
+FG_DARK_MAGENTA="\e[35m"
+FG_LIGHT_MAGENTA="\e[95m"
+FG_DARK_CYAN="\e[36m"
+FG_LIGHT_CYAN="\e[96m"
+FG_DARK_WHITE="\e[37m"
+FG_LIGHT_WHITE="\e[97m"
+
+BG_DARK_BLACK="\e[40m"
+BG_LIGHT_BLACK="\e[100m"
+BG_DARK_RED="\e[41m"
+BG_LIGHT_RED="\e[101m"
+BG_DARK_GREEN="\e[42m"
+BG_LIGHT_GREEN="\e[102m"
+BG_DARK_YELLOW="\e[43m"
+BG_LIGHT_YELLOW="\e[103m"
+BG_DARK_BLUE="\e[44m"
+BG_LIGHT_BLUE="\e[104m"
+BG_DARK_MAGENTA="\e[45m"
+BG_LIGHT_MAGENTA="\e[105m"
+BG_DARK_CYAN="\e[46m"
+BG_LIGHT_CYAN="\e[106m"
+BG_DARK_WHITE="\e[47m"
+BG_LIGHT_WHITE="\2[107m"
+
+
+FMT_CMD="${FG_LIGHT_CYAN}"
+FMT_SUCCESS="${FG_LIGHT_GREEN}"
+FMT_FAILURE="${FG_LIGHT_RED}"
+FMT_SUCCESS_STDOUT="${FG_DARK_WHITE}"
+FMT_SUCCESS_STDERR="${FG_LIGHT_YELLOW}"
+FMT_FAILURE_STDOUT="${FG_DARK_WHITE}"
+FMT_FAILURE_STDERR="${FG_LIGHT_YELLOW}"
+
+
+FMT_HEADLINE="${FMT_BOLD}${FG_LIGHT_WHITE}"
+
+FMT_BASE="${FG_LIGHT_MAGENTA}"
+FMT_INSTANCE="${FG_DARK_MAGENTA}"
+FMT_SNAPSHOT="${FG_LIGHT_YELLOW}"
+
+FMT_ON="${FG_LIGHT_GREEN}"
+FMT_OFF_UP="${FG_LIGHT_RED}"
+FMT_OFF_DOWN="${FG_DARK_RED}"
+
+FMT_UP="${FG_LIGHT_CYAN}"
+FMT_DOWN="${FG_DARK_CYAN}"
+
+
+
+function pretty_execute_init()
+{
+    mkdir /dev/shm/snapshot_scripts_$$
+}
+
+function pretty_execute_clean()
+{
+    rm -rf /dev/shm/snapshot_scripts_$$ 2> /dev/null
+}
+
+function pretty_execute()
+{
+    local cmd=$1
+    local dest=$2
+    if [[ -z ${dest} ]]; then
+        printf "${FMT_CMD}${cmd}${FMT_RESET}\n"
+        eval "${cmd} 1>/dev/shm/snapshot_scripts_$$/stdout.pipe 2>/dev/shm/snapshot_scripts_$$/stderr.pipe"
+        local retcode=$?
+        local stdout=`</dev/shm/snapshot_scripts_$$/stdout.pipe`
+        local stderr=`</dev/shm/snapshot_scripts_$$/stderr.pipe`
+    else
+        printf "${FMT_CMD}${dest} = ${cmd}${FMT_RESET}\n"
+        eval "${dest}=$( ${cmd} ) 1>/dev/shm/snapshot_scripts_$$/stdout.pipe 2>/dev/shm/snapshot_scripts_$$/stderr.pipe"
+        local retcode=$?
+        local stdout=`</dev/shm/snapshot_scripts_$$/stdout.pipe`
+        local stderr=`</dev/shm/snapshot_scripts_$$/stderr.pipe`
+    fi
+    if [ $retcode -ne 0 ]; then
+        if [ -z "$stdout" ] && [ -z "$stderr" ]; then
+            printf "${FMT_FAILURE}failed (${retcode})${FMT_RESET}\n"
+        else
+            if [ ! -z "$stdout" ] && [ ! -z "$stderr" ]; then
+                stdout+='\n'
+            fi
+            printf "${FMT_FAILURE_STDOUT}%b${FMT_FAILURE_STDERR}%b${FMT_RESET}\n" "${stdout}" "${stderr}"
+            printf "${FMT_FAILURE}failed (${retcode})${FMT_RESET}\n"
+        fi
+    else
+        if [ -z "$stdout" ] && [ -z "$stderr" ]; then
+            printf "${FMT_SUCCESS}done${FMT_RESET}\n"
+        else
+            if [ ! -z "$stdout" ] && [ ! -z "$stderr" ]; then
+                stdout+='\n'
+            fi
+            printf "${FMT_SUCCESS_STDOUT}%b${FMT_SUCCESS_STDERR}%b${FMT_RESET}\n" "${stdout}" "${stderr}"
+            printf "${FMT_SUCCESS}done${FMT_RESET}\n"
+        fi
+    fi
+    printf "\n"
+}
+
+function pretty_execute_try()
+{
+    local cmd=$1
+    local dest=$2
+    if [[ -z ${dest} ]]; then
+        printf "${FMT_CMD}${cmd}${FMT_RESET}\n"
+        eval "${cmd} 1>/dev/shm/snapshot_scripts_$$/stdout.pipe 2>/dev/shm/snapshot_scripts_$$/stderr.pipe"
+        local retcode=$?
+        local stdout=`</dev/shm/snapshot_scripts_$$/stdout.pipe`
+        local stderr=`</dev/shm/snapshot_scripts_$$/stderr.pipe`
+    else
+        printf "${FMT_CMD}${dest} = ${cmd}${FMT_RESET}\n"
+        eval "${dest}=$( ${cmd} ) 1>/dev/shm/snapshot_scripts_$$/stdout.pipe 2>/dev/shm/snapshot_scripts_$$/stderr.pipe"
+        local retcode=$?
+        local stdout=`</dev/shm/snapshot_scripts_$$/stdout.pipe`
+        local stderr=`</dev/shm/snapshot_scripts_$$/stderr.pipe`
+    fi
+    if [ $retcode -ne 0 ]; then
+        if [ -z "$stdout" ] && [ -z "$stderr" ]; then
+            printf "${FMT_SUCCESS}continue (${retcode})${FMT_RESET}\n"
+        else
+            if [ ! -z "$stdout" ] && [ ! -z "$stderr" ]; then
+                stdout+='\n'
+            fi
+            printf "${FMT_SUCCESS_STDOUT}%b${FMT_SUCCESS_STDERR}%b${FMT_RESET}\n" "${stdout}" "${stderr}"
+            printf "${FMT_SUCCESS}continue (${retcode})${FMT_RESET}\n"
+        fi
+    else
+        if [ -z "$stdout" ] && [ -z "$stderr" ]; then
+            printf "${FMT_SUCCESS}done${FMT_RESET}\n"
+        else
+            if [ ! -z "$stdout" ] && [ ! -z "$stderr" ]; then
+                stdout+='\n'
+            fi
+            printf "${FMT_SUCCESS_STDOUT}%b${FMT_SUCCESS_STDERR}%b${FMT_RESET}\n" "${stdout}" "${stderr}"
+            printf "${FMT_SUCCESS}done${FMT_RESET}\n"
+        fi
+    fi
+    printf "\n"
+}
+
+function pretty_execute_continue()
+{
+    local cmd=$1
+    printf "${FMT_CMD}${cmd}${FMT_RESET}\n"
+    bash -lic "${cmd} 1>/dev/null 2>/dev/null & disown"
+    printf "${FMT_SUCCESS}continue${FMT_RESET}\n"
+    printf "\n"
+}
+
+function pretty_execute_exit_on_failure()
+{
+    local cmd=$1
+    local dest=$2
+    if [[ -z ${dest} ]]; then
+        printf "${FMT_CMD}${cmd}${FMT_RESET}\n"
+        eval "${cmd} 1>/dev/shm/snapshot_scripts_$$/stdout.pipe 2>/dev/shm/snapshot_scripts_$$/stderr.pipe"
+        local retcode=$?
+        local stdout=`</dev/shm/snapshot_scripts_$$/stdout.pipe`
+        local stderr=`</dev/shm/snapshot_scripts_$$/stderr.pipe`
+    else
+        printf "${FMT_CMD}${dest} = ${cmd}${FMT_RESET}\n"
+        eval "${dest}=$( ${cmd} ) 1>/dev/shm/snapshot_scripts_$$/stdout.pipe 2>/dev/shm/snapshot_scripts_$$/stderr.pipe"
+        local retcode=$?
+        local stdout=`</dev/shm/snapshot_scripts_$$/stdout.pipe`
+        local stderr=`</dev/shm/snapshot_scripts_$$/stderr.pipe`
+    fi
+    if [ $retcode -ne 0 ]; then
+        if [ -z "$stdout" ] && [ -z "$stderr" ]; then
+            printf "${FMT_FAILURE}failed (${retcode})${FMT_RESET}\n"
+        else
+            if [ ! -z "$stdout" ] && [ ! -z "$stderr" ]; then
+                stdout+='\n'
+            fi
+            printf "${FMT_FAILURE_STDOUT}%b${FMT_FAILURE_STDERR}%b${FMT_RESET}\n" "${stdout}" "${stderr}"
+            printf "${FMT_FAILURE}failed (${retcode})${FMT_RESET}\n"
+        fi
+        pretty_execute_clean
+        exit $retcode
+    else
+        if [ -z "$stdout" ] && [ -z "$stderr" ]; then
+            printf "${FMT_SUCCESS}done${FMT_RESET}\n"
+        else
+            if [ ! -z "$stdout" ] && [ ! -z "$stderr" ]; then
+                stdout+='\n'
+            fi
+            printf "${FMT_SUCCESS_STDOUT}%b${FMT_SUCCESS_STDERR}%b${FMT_RESET}\n" "${stdout}" "${stderr}"
+            printf "${FMT_SUCCESS}done${FMT_RESET}\n"
+        fi
+    fi
+    printf "\n"
+}
+

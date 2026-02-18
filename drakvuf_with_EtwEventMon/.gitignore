@@ -1,0 +1,76 @@
+# Object files
+*.o
+*.ko
+*.obj
+*.elf
+*.Po
+
+# Libraries
+**/*.lib
+**/*.a
+**/*.la
+**/*.lax
+**/*.lo
+**/*.Plo
+
+# autoconf/automake
+configure
+**/Makefile
+**/Makefile.in
+autom4te.cache/*
+compile
+aclocal.m4
+config.*
+depcomp
+install-sh
+missing
+stamp-h1
+**/*.deps
+**/*.libs
+**/*.dirstamp
+**/*.save
+**/*.swp
+**/*.rej
+
+# check unit tests files
+**/*.log
+**/*.trs
+*check
+
+# drakvuf binaries
+drakvuf
+injector
+xen_memclone
+proc_stat
+repl
+xtf
+
+libtool
+ltmain.sh
+m4/*.m4
+src/dirwatch/dirwatch
+src/dirwatch/distributor
+src/helpers/hiddump/hiddump
+test-drive
+ylwrap
+
+# python
+__pycache__
+
+# librepl
+src/librepl/libdrakvuf.py
+
+# meson
+build/*
+clang_output*
+
+# package
+package/out
+package/cache
+
+# ide
+.vscode
+.vscode/*
+
+# JetBrains
+.idea

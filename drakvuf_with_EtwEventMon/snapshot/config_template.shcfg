@@ -1,0 +1,110 @@
+#!/bin/bash
+
+# this is a template to use for the config file config.shcfg
+
+
+
+# absolute path to the main VM folder that contains the VM classes
+# (the path must not contain the substring "snapshots" or "instances")
+vm_dir="/var/VMs"
+
+
+
+# R A M   D R I V E
+
+# specifies whether VM instances are created into an alternative folder
+# outside the main VM folder that contains the VM classes
+# (use cases: realize temporary and faster sandbox instances on RAM drive)
+use_alternative_vm_instance_location=false
+
+# absolute path to the alternative folder for VM instances
+# (the path must not contain the substring "instances")
+alternative_vm_instance_dir="/mnt/ram/VMInstances"
+
+# specifies whether snapshots should be cached into a special folder
+# (use case: VMs can be created faster if the snapshot is cached on RAM drive)
+use_snapshot_cache=false
+
+# absolute path to the snapshot cache directory
+snapshot_cache_dir="/mnt/ram/snapshot_cache"
+
+
+
+# D E L A Y S
+
+# For some XEN commands it is necessary to wait a while until the triggered
+# VM operation will take effect and the next command can be executed.
+# Therefor some delay times can be specified here.
+
+# specifies delay time after VM pause is triggered in seconds
+vm_pause_delay=15
+
+# specifies delay time after VM initialization is triggered in seconds
+vm_init_delay=5
+
+# specifies delay time after VM unpause is triggered in seconds
+vm_resume_delay=2
+
+# specifies delay time the VMs device emulation needs to resume VM in seconds
+vm_after_resume_delay=10
+
+
+
+# C P U   A F F I N I T Y
+
+# It is optionally possible to specify CPU affinity for a VM execution
+# at the start (startInstanceVM, startBaseVM).
+# This leads to CPU pinning for the new started VM inside XEN hypervisor
+# and a CPU affinity adjustment of the realted VMM QEMU process responsible
+# to handle hardware emulation for the started VM.
+# There are CPU-Affionity-Scripts shipped with DRAKVUF Repo that
+# do some of the work.
+
+# path to the affinity scripts directory
+affinity_scripts_dir="../affinity"
+
+# specifies wheter CPU affinity of the VMs (XEN hypervisor) and the related VMM WEMU processes should be set
+set_cpu_affinity=false
+
+# CPUs the VMs should use
+cpu_affinity="0,1"
+
+# specifies wheter the CPU affinity of the environment system (all other processes) should be set
+set_system_cpu_affinity=false
+
+# CPUs the environment system (all other processes) should use
+system_cpu_affinity="0,1,2,3"
+
+
+
+# P R O C E S S   P R I O R I T Y
+
+# process priority shift for QEMU VMM process
+vmm_process_priority_shift=-5
+
+# process priority shift for XL management processes
+xl_process_priority_shift=-5
+
+
+
+# N E T W O R K
+
+# specifies whether VM instances should have a virtual network interface (vNIC)
+create_network_interface=false
+
+# name of VM's virtual interface on host
+network_interface_name="vif0"
+
+# virtual network bridge to which the VM's
+# virtual network interface should be connected
+# (bridge device must already exist)
+network_bridge_name="vmbr0"
+
+
+
+# V N C
+
+# specifies whether vncviewer starts automatically when a VM starts or restarts
+start_vnc_viewer=true
+
+
