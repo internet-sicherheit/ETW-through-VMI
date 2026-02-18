@@ -2,7 +2,7 @@
 
 This repository contains anonymized versions of the open source software components we have developed and artifacts from our evaluation experiments as part of our research related to the paper “ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry”.
 
-## EtwEventMon
+## [EtwEventMon](drakvuf_with_EtwEventMon/)
 
 EtwEventMon is our VMI-based ETW monitor (DRAKVUF plugin), which is deployed on the host side to intercept ETW event signalings from inside a Windows VM and extract related event information live.
 
@@ -15,20 +15,21 @@ How to use: `src/plugins/etweventmon/readme.md`
 
 
 
-## EtwEventParser
+## [EtwEventParser](EtwEventParser/)
 
 To parse the ETW event data extracted via VMI and convert it to JSON, we developed a parser software.
 
-We provide the two ETW event data parser and converter applications `xed2json` and `etl-to-json` with the 3 libraries `` `` `` we developed as 5 separate Rust crates.
+We provide the two ETW event data parser and converter applications [`xed2json`](EtwEventParser/xed2json/) and [`etl-to-json`](EtwEventParser/etl-to-json/) with the 3 libraries [`etw-manifest`](EtwEventParser/etw-manifest/), [`win-etl-rs`](EtwEventParser/win-etl-rs/), and [`win-etw-event-rs`](EtwEventParser/win-etw-event-rs/) we developed as 5 separate Rust crates.
 
 
 
-## EtwStim
+## [EtwStim](EtwStim/)
+
+ETWStim is a software that performs various deterministic workloads and logs them neatly.
+The workloads can be used as clean ground truth for the occurrence of deterministic sequences of ETW events.
 
 
-
-
-## Evaluation
+## [Evaluation](evaluation/)
 
 We provide the artifacts for each of the three experiments mentioned in the paper.
 Due to the file sizes, the artifacts for each experiment are provided in a separate ZIP archive.
