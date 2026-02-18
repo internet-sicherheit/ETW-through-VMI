@@ -19,7 +19,7 @@ How to use: `src/plugins/etweventmon/readme.md`
 
 To parse the ETW event data extracted via VMI and convert it to JSON, we developed a parser software.
 
-We provide the two ETW event data parser and converter applications [`xed2json`](EtwEventParser/xed2json/) and [`etl-to-json`](EtwEventParser/etl-to-json/) with the 3 libraries [`etw-manifest`](EtwEventParser/etw-manifest/), [`win-etl-rs`](EtwEventParser/win-etl-rs/), and [`win-etw-event-rs`](EtwEventParser/win-etw-event-rs/) we developed as 5 separate Rust crates.
+We provide the two ETW event data parser and converter applications [`xed2json`](EtwEventParser/xed2json/) and [`etl-to-json`](EtwEventParser/etl-to-json/) with the 3 libraries [`etw-manifest`](EtwEventParser/etw-manifest/), [`win-etl-rs`](EtwEventParser/win-etl-rs/), and [`win-etw-event-rs`](EtwEventParser/win-etw-event-rs/).
 
 
 
