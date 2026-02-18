@@ -43,51 +43,46 @@ Contents:
 
 ```
 evaluation
-│
-├──[completeness.zip]
-│   ├── config_invm
-│   │   ├── startEtwCapture.bat
-│   │   └── stopEtwCapture.bat
-│   ├── config_vmi
-│   │   └── etweventmon.cfg
-│   ├── measurement_invm
-│   │   ├── measurement_invm_compact.json
-│   │   └── measurement_invm.etl
-│   ├── measurement_vmi
-│   │   ├── measurement_vmi_compact.json
-│   │   └── measurement_vmi.xed2
-│   └── workload_invm
-│       ├── EtwStimEvents.json
-│       └── EtwStim.log
-│
-├──[tampering.zip]
-│   ├── config_invm
-│   │   ├── startEtwCapture.bat
-│   │   ├── stopEtwCapture.bat
-│   │   └── tamperEtwSession.bat
-│   ├── config_vmi
-│   │   └── etweventmon.cfg
-│   ├── measurement_invm
-│   │   ├── measurement_invm_compact.json
-│   │   └── measurement_invm.etl
-│   ├── measurement_vmi
-│   │   ├── measurement_vmi_compact.json
-│   │   └── measurement_vmi.xed2
-│   └── workload_invm
-│       ├── EtwStimEvents.json
-│       └── EtwStim.log
-│
-└──[tampering_edr.zip]
+├── completeness
+│   ├── config_invm
+│   │   ├── startEtwCapture.bat
+│   │   └── stopEtwCapture.bat
+│   ├── config_vmi
+│   │   └── etweventmon.cfg
+│   ├── measurement_invm
+│   │   └── measurement_invm.zip
+│   ├── measurement_vmi
+│   │   └── measurement_vmi.zip
+│   └── workload_invm
+│       └── EtwStim.zip
+├── completeness.ipynb
+├── edr_evasion.ipynb
+├── evaluate_experiment.py
+├── gt_evasion.ipynb
+├── requirements.txt
+├── tampering
+│   ├── config_invm
+│   │   ├── startEtwCapture.bat
+│   │   ├── stopEtwCapture.bat
+│   │   └── tamperEtwSession.bat
+│   ├── config_vmi
+│   │   └── etweventmon.cfg
+│   ├── gt_vmi_match.csv
+│   ├── measurement_invm
+│   │   └── measurement_invm.zip
+│   ├── measurement_vmi
+│   │   └── measurement_vmi.zip
+│   └── workload_invm
+│       └── EtwStim.zip
+└── tampering_edr
     ├── config_invm
-    │   ├── startEtwCaptureKDU.bat
-    │   ├── stopEtwCaptureKDU.bat
-    │   └── tamperEtwSessionKDU.bat
+    │   ├── startEtwCaptureKDU.bat
+    │   ├── stopEtwCaptureKDU.bat
+    │   └── tamperEtwSessionKDU.bat
     ├── config_vmi
-    │   └── etweventmon.cfg
+    │   └── etweventmon.cfg
     ├── measurement_invm
-    │   ├── measurement_invm_compact.json
-    │   └── measurement_invm.etl
+    │   └── measurement_invm.zip
     └── measurement_vmi
-        ├── measurement_vmi_compact.json
-        └── measurement_vmi.xed2
+        └── measurement_vmi.zip
 ```
