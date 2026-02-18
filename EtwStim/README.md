@@ -10,11 +10,9 @@ ETWStim comes with it's own custom ETW provider class "ETWStim" (C9C3587D-6B1A-4
 ETWStim includes a ETW provider of this provider class that signals starts and ends of performing the workloads, special workload steps or actions.
 
 To use it, you have to install the provider class:
-1. Download the [EtwProviderClass.zip](/uploads/5f472f9241ba08d7faf11ece418ace71/EtwProviderClass.zip) archive.
-2. Unzip this archive.
-3. Copy the contents to C:\ETWStim\EtwProviderClass.
-4. Start CMD with administrator privileges.
-5. Run C:\ETWStim\EtwProviderClass\installManifest.
+1. Copy the contents of [EtwProviderClass](EtwProviderClass/) to C:\ETWStim\EtwProviderClass.
+2. Start CMD with administrator privileges.
+3. Run C:\ETWStim\EtwProviderClass\installManifest.
 
 ## Usage
 
