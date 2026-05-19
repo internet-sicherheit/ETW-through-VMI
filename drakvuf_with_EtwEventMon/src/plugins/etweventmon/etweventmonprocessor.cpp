@@ -1,9 +1,27 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 #include "etweventmonprocessor.h"
 
 #include "etweventmonconfiginterpreter.h"
+
+#include "libhypersis/plugincall/plugincall.h"
+#include "libhypersis/plugincall/plugincallid.h"
+#include "libhypersis/plugincall/plugincallparams.h"
 
 
 
@@ -517,23 +535,38 @@ THROWS(ExecutionException, RunTimeException, PageFaultRequestedException)
         break;
 
     case SET_DIFF_SIGNED_NUMBER:
-        this->signedNumbersSets[instruction.firstParamIndex].erase(this->signedNumbersSets[instruction.secondParamIndex].cbegin());
+        for (const SINT64& element : this->signedNumbersSets[instruction.secondParamIndex])
+        {
+            this->signedNumbersSets[instruction.firstParamIndex].erase(element);
+        }
         return currentProgramCounter + 1;
         break;
     case SET_DIFF_UNSIGNED_NUMBER:
-        this->unsignedNumbersSets[instruction.firstParamIndex].erase(this->unsignedNumbersSets[instruction.secondParamIndex].cbegin());
+        for (const UINT64& element : this->unsignedNumbersSets[instruction.secondParamIndex])
+        {
+            this->unsignedNumbersSets[instruction.firstParamIndex].erase(element);
+        }
         return currentProgramCounter + 1;
         break;
     case SET_DIFF_GUID:
-        this->guidsSets[instruction.firstParamIndex].erase(this->guidsSets[instruction.secondParamIndex].cbegin());
+        for (const GUID& element : this->guidsSets[instruction.secondParamIndex])
+        {
+            this->guidsSets[instruction.firstParamIndex].erase(element);
+        }
         return currentProgramCounter + 1;
         break;
     case SET_DIFF_STRING8:
-        this->strings8Sets[instruction.firstParamIndex].erase(this->strings8Sets[instruction.secondParamIndex].cbegin());
+        for (const CppStr8& element : this->strings8Sets[instruction.secondParamIndex])
+        {
+            this->strings8Sets[instruction.firstParamIndex].erase(element);
+        }
         return currentProgramCounter + 1;
         break;
     case SET_DIFF_STRING16:
-        this->strings16Sets[instruction.firstParamIndex].erase(this->strings16Sets[instruction.secondParamIndex].cbegin());
+        for (const CppStr16& element : this->strings16Sets[instruction.secondParamIndex])
+        {
+            this->strings16Sets[instruction.firstParamIndex].erase(element);
+        }
         return currentProgramCounter + 1;
         break;
 
@@ -606,18 +639,26 @@ THROWS(ExecutionException, RunTimeException, PageFaultRequestedException)
         return currentProgramCounter + 1;
         break;
     case VALUE_DIV_SIGNED_NUMBER:
+        if (this->signedNumbers[instruction.secondParamIndex] == 0)
+            throw ExecutionException("Division by zero (signed number)", currentProgramCounter);
         this->signedNumbers[instruction.firstParamIndex] /= this->signedNumbers[instruction.secondParamIndex];
         return currentProgramCounter + 1;
         break;
     case VALUE_DIV_UNSIGNED_NUMBER:
+        if (this->unsignedNumbers[instruction.secondParamIndex] == 0)
+            throw ExecutionException("Division by zero (unsigned number)", currentProgramCounter);
         this->unsignedNumbers[instruction.firstParamIndex] /= this->unsignedNumbers[instruction.secondParamIndex];
         return currentProgramCounter + 1;
         break;
     case VALUE_MOD_SIGNED_NUMBER:
+        if (this->signedNumbers[instruction.secondParamIndex] == 0)
+            throw ExecutionException("Modulo by zero (signed number)", currentProgramCounter);
         this->signedNumbers[instruction.firstParamIndex] %= this->signedNumbers[instruction.secondParamIndex];
         return currentProgramCounter + 1;
         break;
     case VALUE_MOD_UNSIGNED_NUMBER:
+        if (this->unsignedNumbers[instruction.secondParamIndex] == 0)
+            throw ExecutionException("Modulo by zero (unsigned number)", currentProgramCounter);
         this->unsignedNumbers[instruction.firstParamIndex] %= this->unsignedNumbers[instruction.secondParamIndex];
         return currentProgramCounter + 1;
         break;
@@ -726,28 +767,28 @@ THROWS(ExecutionException, RunTimeException, PageFaultRequestedException)
         break;
 
     case FILTER_VALUE_EQUAL_STRING8:
-        if (this->strings8[instruction.firstParamIndex] == this->strings8[instruction.firstParamIndex])
+        if (this->strings8[instruction.firstParamIndex] == this->strings8[instruction.secondParamIndex])
         {
             return currentProgramCounter + 2;
         }
         return currentProgramCounter + 1;
         break;
     case FILTER_VALUE_CONTAINED_STRING8:
-        if (this->strings8[instruction.firstParamIndex].find(this->strings8[instruction.firstParamIndex]) != NPOS)
+        if (this->strings8[instruction.firstParamIndex].find(this->strings8[instruction.secondParamIndex]) != NPOS)
         {
             return currentProgramCounter + 2;
         }
         return currentProgramCounter + 1;
         break;
     case FILTER_VALUE_NOT_EQUAL_STRING8:
-        if (this->strings8[instruction.firstParamIndex] != this->strings8[instruction.firstParamIndex])
+        if (this->strings8[instruction.firstParamIndex] != this->strings8[instruction.secondParamIndex])
         {
             return currentProgramCounter + 2;
         }
         return currentProgramCounter + 1;
         break;
     case FILTER_VALUE_NOT_CONTAINED_STRING8:
-        if (this->strings8[instruction.firstParamIndex].find(this->strings8[instruction.firstParamIndex]) == NPOS)
+        if (this->strings8[instruction.firstParamIndex].find(this->strings8[instruction.secondParamIndex]) == NPOS)
         {
             return currentProgramCounter + 2;
         }
@@ -755,28 +796,28 @@ THROWS(ExecutionException, RunTimeException, PageFaultRequestedException)
         break;
 
     case FILTER_VALUE_EQUAL_STRING16:
-        if (this->strings16[instruction.firstParamIndex] == this->strings16[instruction.firstParamIndex])
+        if (this->strings16[instruction.firstParamIndex] == this->strings16[instruction.secondParamIndex])
         {
             return currentProgramCounter + 2;
         }
         return currentProgramCounter + 1;
         break;
     case FILTER_VALUE_CONTAINED_STRING16:
-        if (this->strings16[instruction.firstParamIndex].find(this->strings16[instruction.firstParamIndex]) != NPOS)
+        if (this->strings16[instruction.firstParamIndex].find(this->strings16[instruction.secondParamIndex]) != NPOS)
         {
             return currentProgramCounter + 2;
         }
         return currentProgramCounter + 1;
         break;
     case FILTER_VALUE_NOT_EQUAL_STRING16:
-        if (this->strings16[instruction.firstParamIndex] != this->strings16[instruction.firstParamIndex])
+        if (this->strings16[instruction.firstParamIndex] != this->strings16[instruction.secondParamIndex])
         {
             return currentProgramCounter + 2;
         }
         return currentProgramCounter + 1;
         break;
     case FILTER_VALUE_NOT_CONTAINED_STRING16:
-        if (this->strings16[instruction.firstParamIndex].find(this->strings16[instruction.firstParamIndex]) == NPOS)
+        if (this->strings16[instruction.firstParamIndex].find(this->strings16[instruction.secondParamIndex]) == NPOS)
         {
             return currentProgramCounter + 2;
         }
@@ -3259,6 +3300,91 @@ THROWS(ExecutionException, RunTimeException, PageFaultRequestedException)
         break;
 
 
+    /* External Plugin Call */
+    case EXTERN_YARASCANNER_SCAN_PROC:
+        {
+            PluginCallHandlerParams_YaraScanner_ScanProcAddrSpace params;
+            params.pid = this->unsignedNumbers[instruction.firstParamIndex];
+            STATUS status = pluginCallManager.call<PluginCallHandlerParams_YaraScanner_ScanProcAddrSpace>(
+                PLUGIN_ID__YARASCANNER,
+                FUNCTION_ID__YARASCANNER__SCAN_PROC_ADDR_SPACE,
+                &params
+            ) THROWS(PluginCallException);
+            if (status != STATUS_SUCCESSFUL)
+            {
+                LOG_ERROR_EXCEPTION(PluginCallException("Called external plugin function exited with an error.",
+                                                        status,
+                                                        PLUGIN_ID__YARASCANNER,
+                                                        PLUGIN_NAME__YARASCANNER,
+                                                        FUNCTION_ID__YARASCANNER__SCAN_PROC_ADDR_SPACE,
+                                                        FUNCTION_NAME__YARASCANNER__SCAN_PROC_ADDR_SPACE));
+            }
+        }
+        return currentProgramCounter + 1;
+        break;
+    case EXTERN_YARASCANNER_SCAN_PROC_AOE:
+        {
+            PluginCallHandlerParams_YaraScanner_ScanProcAddrSpace params;
+            params.pid = this->unsignedNumbers[instruction.firstParamIndex];
+            STATUS status = pluginCallManager.call<PluginCallHandlerParams_YaraScanner_ScanProcAddrSpace>(
+                PLUGIN_ID__YARASCANNER,
+                FUNCTION_ID__YARASCANNER__SCAN_PROC_ADDR_SPACE,
+                &params
+            ) THROWS(PluginCallException);
+            if (status != STATUS_SUCCESSFUL)
+            {
+                throw PluginCallException("Called external plugin function exited with an error.",
+                                          status,
+                                          PLUGIN_ID__YARASCANNER,
+                                          PLUGIN_NAME__YARASCANNER,
+                                          FUNCTION_ID__YARASCANNER__SCAN_PROC_ADDR_SPACE,
+                                          FUNCTION_NAME__YARASCANNER__SCAN_PROC_ADDR_SPACE);
+            }
+        }
+        return currentProgramCounter + 1;
+        break;
+    case EXTERN_YARASCANNER_SCAN_ALL:
+        {
+            PluginCallHandlerParams_YaraScanner_ScanAllAddrSpaces params;
+            STATUS status = pluginCallManager.call<PluginCallHandlerParams_YaraScanner_ScanAllAddrSpaces>(
+                PLUGIN_ID__YARASCANNER,
+                FUNCTION_ID__YARASCANNER__SCAN_ALL_ADDR_SPACES,
+                &params
+            ) THROWS(PluginCallException);
+            if (status != STATUS_SUCCESSFUL)
+            {
+                LOG_ERROR_EXCEPTION(PluginCallException("Called external plugin function exited with an error.",
+                                                        status,
+                                                        PLUGIN_ID__YARASCANNER,
+                                                        PLUGIN_NAME__YARASCANNER,
+                                                        FUNCTION_ID__YARASCANNER__SCAN_PROC_ADDR_SPACE,
+                                                        FUNCTION_NAME__YARASCANNER__SCAN_PROC_ADDR_SPACE));
+            }
+        }
+        return currentProgramCounter + 1;
+        break;
+    case EXTERN_YARASCANNER_SCAN_ALL_AOE:
+        {
+            PluginCallHandlerParams_YaraScanner_ScanAllAddrSpaces params;
+            STATUS status = pluginCallManager.call<PluginCallHandlerParams_YaraScanner_ScanAllAddrSpaces>(
+                PLUGIN_ID__YARASCANNER,
+                FUNCTION_ID__YARASCANNER__SCAN_ALL_ADDR_SPACES,
+                &params
+            ) THROWS(PluginCallException);
+            if (status != STATUS_SUCCESSFUL)
+            {
+                throw PluginCallException("Called external plugin function exited with an error.",
+                                          status,
+                                          PLUGIN_ID__YARASCANNER,
+                                          PLUGIN_NAME__YARASCANNER,
+                                          FUNCTION_ID__YARASCANNER__SCAN_PROC_ADDR_SPACE,
+                                          FUNCTION_NAME__YARASCANNER__SCAN_PROC_ADDR_SPACE);
+            }
+        }
+        return currentProgramCounter + 1;
+        break;
+
+
     /* Write Event */
     case WRITE_EVENT:
         return STATUS_WRITE_EVENT;
@@ -3813,6 +3939,10 @@ THROWS(ExecutionException, RunTimeException, PageFaultRequestedException)
     {
         throw ExecutionException("Could not register a trap / breakpoint.", caughtException, currentProgramCounter, instruction.toCppStr());
     }
+    catch (const PluginCallException& caughtException)
+    {
+        throw ExecutionException("Could not call a function in an external plugin.", caughtException, currentProgramCounter, instruction.toCppStr());
+    }
 }
 
 
@@ -4327,9 +4457,9 @@ VOID EtwEventMonProcessor::determineProviderClassGUID() THROWS(VmiException, Sym
             try
             {
                 UINT32     processID = isWin64UserSpaceAddress(trapInfo->regs->rip) ? trapInfo->proc_data.pid : SYSTEM_PROCESS;
-                VirtAddr64 retAddr   = this->getFunctionCallReturnAddr();
+                VirtAddr64 retAddr   = this->getFunctionCallReturnAddr() THROWS(VmiException);
                 (*(this->providerHandleZeroingProtectionMap))[Pair<UINT32, VirtAddr64>(processID, retAddr)]
-                    = providerClassGUID THROWS(VmiException);
+                    = providerClassGUID;
             }
             catch(const VmiException& caughtException)
             {

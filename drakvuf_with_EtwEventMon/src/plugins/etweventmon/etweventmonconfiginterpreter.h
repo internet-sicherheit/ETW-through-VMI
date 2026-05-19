@@ -1,17 +1,31 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
 #ifndef ETWEVENTMONCONFIGINTERPRETER_H
 #define ETWEVENTMONCONFIGINTERPRETER_H
 
-#include "libxxx/types.h"
-#include "libxxx/logging/logger.h"
-#include "libxxx/exception/exception.h"
-#include "libxxx/stringutils/stringutils.h"
-#include "libxxx/stringutils/tokenizer.h"
-#include "libxxx/guid/guid.h"
-#include "libxxx/collections/collectionsoperations.h"
+#include "libhypersis/types.h"
+#include "libhypersis/logging/logger.h"
+#include "libhypersis/exception/exception.h"
+#include "libhypersis/stringutils/stringutils.h"
+#include "libhypersis/stringutils/tokenizer.h"
+#include "libhypersis/guid/guid.h"
+#include "libhypersis/collections/collectionsoperations.h"
 
 
 #include "etweventmoninstruction.h"
@@ -96,6 +110,8 @@ private:
     VOID interpretExtend()    THROWS(ConfigException);
     VOID interpretExtract()   THROWS(ConfigException);
     VOID interpretVMI()       THROWS(ConfigException);
+
+    VOID interpretExtern()    THROWS(ConfigException);
 
     VOID interpretIf()        THROWS(ConfigException);
     VOID interpretAssign()    THROWS(ConfigException);

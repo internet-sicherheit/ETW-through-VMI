@@ -1,4 +1,18 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -6,10 +20,10 @@
 #define ETWPROVIDERENABLECALLBACKINJECTOR_H
 
 
-#include "libxxx/types.h"
-#include "libxxx/logging/logger.h"
-#include "libxxx/guid/guid.h"
-#include "libxxx/trap/trapmanager.h"
+#include "libhypersis/types.h"
+#include "libhypersis/logging/logger.h"
+#include "libhypersis/guid/guid.h"
+#include "libhypersis/trap/trapmanager.h"
 
 
 enum EtwEnableCallbackCommand : ENUM8
@@ -483,12 +497,14 @@ public:
             LOG_ERROR_EXCEPTION(caughtException);
             /* pass */
             this->requests.push_front(request);
+            *(this->globalInjectorLock) = UNLOCKED;
         }
         catch (const TrapManagerException& caughtException)
         {
             LOG_ERROR_EXCEPTION(caughtException);
             /* pass */
             this->requests.push_front(request);
+            *(this->globalInjectorLock) = UNLOCKED;
         }
 
         return response;
@@ -609,8 +625,10 @@ private:
         SIZE16 pageUsage    = stackPtr % 4096;
         SIZE16 pageCapacity = 4096 - pageUsage;
 
-        if (pageCapacity <= SIZE_REQUIREMENT)
+        if (pageCapacity < SIZE_REQUIREMENT)
         {
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not do the function call injection, because there is not enough free space "
                                "in the current memory page of the stack.\n"
                                "Do not worry, we will try the function call injection again "
@@ -634,11 +652,15 @@ private:
         // 3. place referenced data: GUID
 
         // GUID:  spoofedSessionGuid
-        GUID spoofedSessionGuid;
+        GUID spoofedSessionGuid;    // implicit initialized as 00000000-0000-0000-0000-000000000000 (default ctor)
         stackPtr -= sizeof(GUID);
         status = vmi_write_va(this->vmiLock, stackPtr, pid, sizeof(GUID), &spoofedSessionGuid, nullptr);
         if (status != VMI_SUCCESS)
         {
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not push the spoofed session GUID on the stack.", status, stackPtr);
         }
         VirtAddr64 spoofedSessionGuidAddr = stackPtr;
@@ -660,6 +682,10 @@ private:
         status = vmi_write_64_va(this->vmiLock, stackPtr, pid, &callbackContext);
         if (status != VMI_SUCCESS)
         {
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not push function call argument 6 (CallbackContext) on the stack.", status, stackPtr);
         }
 
@@ -669,6 +695,10 @@ private:
         status = vmi_write_64_va(this->vmiLock, stackPtr, pid, &filterData);
         if (status != VMI_SUCCESS)
         {
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not push function call argument 5 (FilterData) on the stack.", status, stackPtr);
         }
 
@@ -678,6 +708,10 @@ private:
         status = vmi_write_64_va(this->vmiLock, stackPtr, pid, &matchAllKeyword);
         if (status != VMI_SUCCESS)
         {
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not push function call argument 4 (MatchAllKeywords) on the stack.", status, stackPtr);
         }
 
@@ -713,6 +747,10 @@ private:
         status = vmi_write_64_va(this->vmiLock, stackPtr, pid, &instructionPtr);
         if (status != VMI_SUCCESS)
         {
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not push return address on the stack.", status, stackPtr);
         }
 
@@ -726,26 +764,41 @@ private:
         BOOL drakStatus = drakvuf_get_current_irql(this->drakvuf, trapInfo, &irql);
         if (!drakStatus)
         {
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not determine IRQL.", drakStatus);
         }
 
-        if (request->shouldBeKernelModeInjection())
+        try
         {
-            this->trapManager->registerKernelSpaceBreakpointTrap("ProviderEnableCallbackReturn", instructionPtr,
-                                                                 threadID, irql,
-                                                                 ToTrapCallbackProviderPtr(this),
-                                                                 ToContextRelatedTrapCallbackPtr(&EtwProviderEnableCallbackInjector::on_return_triggered),
-                                                                 injectionInfo)
-                                                                 THROWS(TrapManagerException);
+            if (request->shouldBeKernelModeInjection())
+            {
+                this->trapManager->registerKernelSpaceBreakpointTrap("ProviderEnableCallbackReturn", instructionPtr,
+                                                                     threadID, irql,
+                                                                     ToTrapCallbackProviderPtr(this),
+                                                                     ToContextRelatedTrapCallbackPtr(&EtwProviderEnableCallbackInjector::on_return_triggered),
+                                                                     injectionInfo)
+                                                                     THROWS(TrapManagerException);
+            }
+            else
+            {
+                this->trapManager->registerUserSpaceBreakpointTrap("ProviderEnableCallbackReturn", pid, instructionPtr,
+                                                                   threadID, irql,
+                                                                   ToTrapCallbackProviderPtr(this),
+                                                                   ToContextRelatedTrapCallbackPtr(&EtwProviderEnableCallbackInjector::on_return_triggered),
+                                                                   injectionInfo)
+                                                                   THROWS(TrapManagerException);
+            }
         }
-        else
+        catch (const TrapManagerException& caughtException)
         {
-            this->trapManager->registerUserSpaceBreakpointTrap("ProviderEnableCallbackReturn", pid, instructionPtr,
-                                                               threadID, irql,
-                                                               ToTrapCallbackProviderPtr(this),
-                                                               ToContextRelatedTrapCallbackPtr(&EtwProviderEnableCallbackInjector::on_return_triggered),
-                                                               injectionInfo)
-                                                               THROWS(TrapManagerException);
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
+            throw;
         }
 
 
@@ -840,8 +893,8 @@ private:
             this->userModeRequestsCount--;
         }
 
-        delete injectionInfo;
         this->activeInjectionInfos.erase(injectionInfo);
+        delete injectionInfo;
 
         *(this->globalInjectorLock) = UNLOCKED;
 

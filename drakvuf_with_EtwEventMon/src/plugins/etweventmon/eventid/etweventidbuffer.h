@@ -1,4 +1,18 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -6,16 +20,16 @@
 #define ETWEVENTIDBUFFER_H
 
 
-#include "libxxx/types.h"
-#include "libxxx/exception/exception.h"
+#include "libhypersis/types.h"
+#include "libhypersis/exception/exception.h"
 
 #include "etwpoolallocationinjector.h"
 
 
 
-#define WIN_KERNEL_MEM_ALLOCATION_TAG   0x53494649          // "XxXx" = 0x58 0x78 0x58 0x78
+#define WIN_KERNEL_MEM_ALLOCATION_TAG   0x53494649          // "IFIS" = 0x49 0x46 0x49 0x53
 
-#define EVENT_ID_IDENTIFICATION_PREFIX  0x5349537245707948  // "XxXxXxXx" = 0x58 0x78 0x58 0x78 0x58 0x78 0x58 0x78
+#define EVENT_ID_IDENTIFICATION_PREFIX  0x5349537245707948  // "HypErSIS" = 0x48 0x79 0x70 0x45 0x72 0x53 0x49 0x53
 
 
 
@@ -78,7 +92,7 @@ public:
                             ? this->eventIdBufferAddr
                             : this->eventIdAddr;
 
-        this->eventIdAddr = ((idAddr + (2 * sizeof(EtwEventIdBytes))) < (this->eventIdBufferAddr + this->eventIdBufferSize))
+        this->eventIdAddr = ((idAddr + sizeof(EtwEventIdBytes)) <= (this->eventIdBufferAddr + this->eventIdBufferSize))
                             ? idAddr + sizeof(EtwEventIdBytes)
                             : this->eventIdBufferAddr;
 

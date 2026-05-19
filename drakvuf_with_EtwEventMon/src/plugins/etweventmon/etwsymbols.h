@@ -1,14 +1,28 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 #ifndef ETWSYMBOLS_H
 #define ETWSYMBOLS_H
 
 
-#include "libxxx/types.h"
-#include "libxxx/exception/exception.h"
-#include "libxxx/logging/logger.h"
-#include "libxxx/symbols/symbols.h"
+#include "libhypersis/types.h"
+#include "libhypersis/exception/exception.h"
+#include "libhypersis/logging/logger.h"
+#include "libhypersis/symbols/symbols.h"
 
 
 

@@ -1,4 +1,18 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -1117,6 +1131,6 @@ const Map<GUID, EtwProviderClassInfo> ETW_PROVIDER_CLASS_INFOS = {
     {GUID("{FFDB9886-80F3-4540-AA8B-B85192217DDF}"), {ETW_MANIFEST_PROVIDER_CLASS, "Microsoft-PerfTrack-MSHTML"}},
 
     {GUID("{1012AA4D-3D0E-48A1-B030-40F19E0F7B3A}"), {ETW_MANIFEST_PROVIDER_CLASS, "Manifest-Test-Provider"}},
-    {GUID("{C9C3587D-6B1A-4B37-A48C-A8F3C4BD4031}"), {ETW_MANIFEST_PROVIDER_CLASS, "ETWStim"}},
+    {GUID("{C9C3587D-6B1A-4B37-A48C-A8F3C4BD4031}"), {ETW_MANIFEST_PROVIDER_CLASS, "HypErSIS-ETWStim"}},
 };
 

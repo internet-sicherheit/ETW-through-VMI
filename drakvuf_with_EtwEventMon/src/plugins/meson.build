@@ -238,17 +238,17 @@ if get_option('plugin-procdump')
     plugin_sources += 'procdump/writer.cpp'
 
     config_h.set('ENABLE_PLUGIN_PROCDUMP', 1)
-endif
+endif    
 
 if get_option('plugin-procdump2')
     plugin_sources += 'procdump2/procdump2.cpp'
     plugin_sources += 'procdump2/writer.cpp'
 
-    zlib = dependency('zlib')
+    zlib = dependency('zlib')    
     deps += zlib
 
     config_h.set('ENABLE_PLUGIN_PROCDUMP2', 1)
-endif
+endif 
 
 if get_option('plugin-yarascanner')
     plugin_sources += 'yarascanner/yarascanner.cpp'
@@ -256,7 +256,7 @@ if get_option('plugin-yarascanner')
     plugin_sources += 'yarascanner/yaramatch.cpp'
 
     config_h.set('ENABLE_PLUGIN_YARASCANNER', 1)
-endif
+endif 
 
 
 if get_option('plugin-etweventmon')
@@ -268,7 +268,7 @@ if get_option('plugin-etweventmon')
     plugin_sources += 'etweventmon/activation/etwprovider.cpp'
     plugin_sources += 'etweventmon/activation/etwproviderclass.cpp'
     plugin_sources += 'etweventmon/activation/etwproviderclassmanager.cpp'
-
+    
     config_h.set('ENABLE_PLUGIN_ETWEVENTMON', 1)
 endif
 
@@ -330,6 +330,6 @@ drakvuf_plugins = static_library('drakvuf_plugins',
     sources : plugin_sources,
     include_directories : incdir,
     dependencies : deps,
-    link_with : [libdrakvuf, libhook, libusermode, libxxx],
+    link_with : [libdrakvuf, libhook, libusermode, libhypersis],
     link_args : hardened_link_args
 )

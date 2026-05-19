@@ -1,4 +1,18 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -436,7 +450,7 @@ VOID EtwProviderClass::resetPreperation()
     this->prepMatchAllKeywordsFilter = this->matchAllKeywordsFilter;
 
     this->prepSuppressPositiveEnableRequestCalls = this->suppressPositiveEnableRequestCalls;
-    this->prepSuppressNegativeEnableRequestCalls = this->suppressPositiveEnableRequestCalls;
+    this->prepSuppressNegativeEnableRequestCalls = this->suppressNegativeEnableRequestCalls;
 }
 
 
@@ -597,8 +611,12 @@ EventResponse EtwProviderClass::on_providerEnableCallback_triggered(INOUT TrapIn
         return VMI_EVENT_RESPONSE_NONE;
     }
 
-    GUID sourceGUID;
-    vmi_read_va(VmiLockGuard((Drakvuf*) payload), drakvuf_get_function_argument((Drakvuf*) payload, trapInfo, 1), trapInfo->proc_data.pid, sizeof(GUID), &sourceGUID, nullptr);
+    GUID sourceGUID;    // implicit initialized as 00000000-0000-0000-0000-000000000000 (default ctor)
+    VmiStatus sourceGuidReadStatus = vmi_read_va(VmiLockGuard((Drakvuf*) payload), drakvuf_get_function_argument((Drakvuf*) payload, trapInfo, 1), trapInfo->proc_data.pid, sizeof(GUID), &sourceGUID, nullptr);
+    if (sourceGuidReadStatus != VMI_SUCCESS)
+    {
+        LOGF_WARNING(HEAD | FLUSH, "Could not read SourceId GUID from ProviderEnableCallback (status: %d).\n", sourceGuidReadStatus);
+    }
     LOGF_DEBUG(VERBOSITY_4, HEAD | INSERT | FLUSH,
                "\n"
                "ProviderEnableCallback arguments: \n"

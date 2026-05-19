@@ -1,16 +1,30 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
 #ifndef ETWEVENT_H
 #define ETWEVENT_H
 
-#include "libxxx/types.h"
-#include "libxxx/logging/logger.h"
-#include "libxxx/exception/exception.h"
-#include "libxxx/stringutils/stringutils.h"
-#include "libxxx/alignment/alignment.h"
-#include "libxxx/guid/guid.h"
+#include "libhypersis/types.h"
+#include "libhypersis/logging/logger.h"
+#include "libhypersis/exception/exception.h"
+#include "libhypersis/stringutils/stringutils.h"
+#include "libhypersis/alignment/alignment.h"
+#include "libhypersis/guid/guid.h"
 
 #include "etweventmondatatype.h"
 
@@ -41,7 +55,7 @@ static const CHAR* EXTRACTION_METHOD_STRING[__EXTRACTION_METHOD_MAX] = {
 
 struct SystemTime
 {
-    // see XXX's master's thesis page 82
+    // see Alexander's master's thesis page 82
 
     UINT16 year;
     UINT16 month;
@@ -186,7 +200,7 @@ struct SystemTime
 
 struct SID
 {
-    // see XXX's master's thesis page 80
+    // see Alexander's master's thesis page 80
 
     UINT8  revision;
     UINT8  subAuthorityCount;
@@ -199,7 +213,7 @@ struct SID
         if (bufferSize < 8)
             throw OutOfRangeException("you have tried to read data from a location out of buffer range");
 
-        // see XXX's master's thesis page 80
+        // see Alexander's master's thesis page 80
         this->revision = *((const UINT8*)(buffer + 0));
         this->subAuthorityCount = *((const UINT8*)(buffer + 1));
         this->indentifierAuthority = 0;
@@ -289,7 +303,7 @@ struct SID
             return 0;
         }
 
-        // see XXX's master's thesis page 80
+        // see Alexander's master's thesis page 80
         buffer[0] = (BYTE) this->revision;
         buffer[1] = (BYTE) this->subAuthorityCount;
 

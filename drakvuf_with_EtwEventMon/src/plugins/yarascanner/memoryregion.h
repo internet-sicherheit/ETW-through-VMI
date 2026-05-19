@@ -1,11 +1,25 @@
-
+/**
+ * HypErSIS DRAKVUF YaraScan Plugin
+ *
+ * This DRAKVUF plugin was created in the HypErSIS reseach project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
 #ifndef MEMORYREGION_H
 #define MEMORYREGION_H
 
-#include "libxxx/types.h"
+#include "libhypersis/types.h"
 
 #include "colors.h"
 

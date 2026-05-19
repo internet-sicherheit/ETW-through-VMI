@@ -1,11 +1,25 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
 #ifndef ETWEVENTMONINSTRUCTION_H
 #define ETWEVENTMONINSTRUCTION_H
 
-#include "libxxx/types.h"
+#include "libhypersis/types.h"
 
 
 #define STATUS_NULL                                         0x00
@@ -606,6 +620,13 @@ enum EtwEventMonOperation : ENUM16
     VMI_GET_REGISTRY_KEY_PATH_NAME_BY_HANDLE,
 
     VMI_GET_FILE_PATH_NAME_BY_HANDLE,
+
+
+    /* External Plugin Call */
+    EXTERN_YARASCANNER_SCAN_PROC,
+    EXTERN_YARASCANNER_SCAN_PROC_AOE,
+    EXTERN_YARASCANNER_SCAN_ALL,
+    EXTERN_YARASCANNER_SCAN_ALL_AOE,
 
 
     /* Write Event */
@@ -1277,6 +1298,13 @@ static const CHAR* OPERATION_NAME[__OPERATION_MAX] =
 
     [VMI_GET_REGISTRY_KEY_PATH_NAME_BY_HANDLE] = "VMI_GET_REGISTRY_KEY_PATH_BY_HANDLE",       // VMI  <var>  :=  getRegistryKeyByHandle( <var>/<imm> ).pathName
     [VMI_GET_FILE_PATH_NAME_BY_HANDLE]         = "VMI_GET_FILE_PATH_BY_HANDLE",               // VMI  <var>  :=  getFileByHandle( <var>/<imm> ).pathName
+
+
+    /* External Plugin Call */
+    [EXTERN_YARASCANNER_SCAN_PROC]             = "EXTERN_YARASCANNER_SCAN_PROC",              // EXTERN  YaraScanner . scanProcessAddressSpace( <var>/<imm> )
+    [EXTERN_YARASCANNER_SCAN_PROC_AOE]         = "EXTERN_YARASCANNER_SCAN_PROC_AOE",          // EXTERN  YaraScanner . scanProcessAddressSpace( <var>/<imm> )  ABORT_ON_ERROR
+    [EXTERN_YARASCANNER_SCAN_ALL]              = "EXTERN_YARASCANNER_SCAN_ALL",               // EXTERN  YaraScanner . scanAllProcessAddressSpaces()
+    [EXTERN_YARASCANNER_SCAN_ALL_AOE]          = "EXTERN_YARASCANNER_SCAN_ALL_AOE",           // EXTERN  YaraScanner . scanAllProcessAddressSpaces()  ABORT_ON_ERROR
 
 
     /* Write Event */

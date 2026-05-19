@@ -1,0 +1,3 @@
+@echo off
+echo "WSRMlsazqFvXhEJuvFkRhfJlF3JkKQSf6nfV4of2FzKj6jPWlJp92h3+vgwDIz0UIq363vmkmWNwumkGHv19zKWDMWb1u1uITuhW+jGxyiw3W0geDQBVx0siASktp4c">%HOMEPATH%\Desktop\d89b13d209985146a9a51a0bed9fde02.txt
+start C:\Windows\System32\calc.exe

@@ -1,9 +1,23 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 #include "etweventmonconfiginterpreter.h"
 
-#include "libxxx/collections/collectionsoperations.h"
+#include "libhypersis/collections/collectionsoperations.h"
 
 
 
@@ -990,6 +1004,10 @@ VOID EtwEventMonConfigInterpreter::interpretLine(IN const CppStr& line) THROWS(C
             break;
         case strHash("VMI"):                       // VALUE
             this->interpretVMI() THROWS(ConfigException);
+            break;
+
+        case strHash("EXTERN"):                    // VALUE
+            this->interpretExtern() THROWS(ConfigException);
             break;
 
         case strHash("IF"):                        // VALUE   FLAG   SET
@@ -2231,7 +2249,6 @@ VOID EtwEventMonConfigInterpreter::interpretExtend() THROWS(ConfigException)
         }
     }
 }
-
 VOID EtwEventMonConfigInterpreter::interpretExtract() THROWS(ConfigException)
 {
     if (this->currentLineTokens.size() < 4)
@@ -2445,7 +2462,6 @@ VOID EtwEventMonConfigInterpreter::interpretExtract() THROWS(ConfigException)
             break;
     }
 }
-
 VOID EtwEventMonConfigInterpreter::interpretVMI() THROWS(ConfigException)
 {
     if (this->currentLineTokens.size() < 6)
@@ -2621,6 +2637,56 @@ VOID EtwEventMonConfigInterpreter::interpretVMI() THROWS(ConfigException)
             break;
         default:
             throw ConfigException("Invalid function name for VMI ressource query");
+            break;
+    }
+}
+
+VOID EtwEventMonConfigInterpreter::interpretExtern() THROWS(ConfigException)
+{
+    if (this->currentLineTokens.size() < 4)
+        throw ConfigException("Line has not enough tokens.");
+
+    if (this->currentLineTokens[2] != ".")
+    {
+        throw ConfigException("Missing . (bad syntax)");
+    }
+
+    UINT8 argVariableIndex = UNDEFINED8;
+
+    switch (strHash(this->currentLineTokens[1]))
+    {
+        case strHash("YaraScanner"):
+            switch (strHash(this->currentLineTokens[3]))
+            {
+                case strHash("scanProcessAddressSpace("):
+                    if (this->currentLineTokens.size() < 6)
+                        throw ConfigException("Line has not enough tokens.");
+                    if (this->currentLineTokens[5] != ")")
+                        throw ConfigException("Missing ) (bad syntax)");
+                    if (getDataType(this->currentLineTokens[4], PRESENT_VAR_OR_IMM_VALUE, false) != DATATYPE_UNSIGNED_NUMBER)
+                        throw ConfigException("The expected process id must be an UnsignedNumber variable or value.");
+                    argVariableIndex = this->getUnsignedNumberIndex(this->currentLineTokens[4], PRESENT_VAR_OR_IMM_VALUE) THROWS(ConfigException);
+                    if (this->currentLineTokens.size() >= 6 && this->currentLineTokens[5] == "ABORT_ON_ERROR")
+                        this->program.push_back(EtwEventMonInstruction(EXTERN_YARASCANNER_SCAN_PROC_AOE, argVariableIndex));
+                    else
+                        this->program.push_back(EtwEventMonInstruction(EXTERN_YARASCANNER_SCAN_PROC, argVariableIndex));
+                    break;
+
+                case strHash("scanAllProcessAddressSpaces()"):
+                    if (this->currentLineTokens.size() >= 4 && this->currentLineTokens[4] == "ABORT_ON_ERROR")
+                        this->program.push_back(EtwEventMonInstruction(EXTERN_YARASCANNER_SCAN_ALL_AOE));
+                    else
+                        this->program.push_back(EtwEventMonInstruction(EXTERN_YARASCANNER_SCAN_ALL));
+                    break;
+
+                default:
+                    throw ConfigException("Requested function of external plugin YaraScanner does not exist.");
+                    break;
+            }
+            break;
+
+        default:
+            throw ConfigException("Requested external tool does not exist or is not supported.");
             break;
     }
 }

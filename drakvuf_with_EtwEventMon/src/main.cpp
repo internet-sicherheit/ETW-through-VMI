@@ -233,7 +233,7 @@ static inline const char* signal_to_string(signal_t signal)
     return "UNDEFINED";
 }
 
-static void on_segFault_occured(int signalNumber, siginfo_t* signalInfo, void* signalCtx)
+static void on_memoryException_occured(int signalNumber, siginfo_t* signalInfo, void* signalCtx)
 {
     ucontext_t* signalContext = (ucontext_t*) signalCtx;
 
@@ -244,7 +244,12 @@ static void on_segFault_occured(int signalNumber, siginfo_t* signalInfo, void* s
     void* accessPtr      = (void*) signalContext->uc_mcontext.gregs[REG_CR2];
     void* instructionPtr = (void*) signalContext->uc_mcontext.gregs[REG_RIP];
 
-    fprintf(stderr, "\n\nMemory Protection Violation (%d)\n", signalNumber);
+    if (signalNumber == SIGSEGV)
+        fprintf(stderr, "\n\nMemory Protection Violation (SIGSEGV) (%d)\n", signalNumber);
+    else if (signalNumber == SIGBUS)
+        fprintf(stderr, "\n\nMemory Access Error (SIGBUS) (%d)\n", signalNumber);
+    else
+        fprintf(stderr, "\n\nMemory Error (%d)\n", signalNumber);
 
     fprintf(stderr, "\nAccess Pointer: %p    Instruction Pointer: %p\n", accessPtr, instructionPtr);
 
@@ -572,35 +577,40 @@ static void print_usage()
         "\t                           Directory with YARA rule files (traversed recursivly)\n"
         "\t --yarascanner-automaton <path to automaton>\n"
         "\t                           Pre compiled YARA automaton\n"
+        "\t --yarascanner-scan-now\n"
+        "\t                           The YaraScanner plugin performs an immediate scanning of all\n"
+        "\t                           or one or multiple process address spaces after initialization.ņ"
         "\t --yarascanner-pid <list with pids>\n"
-        "\t                           PIDs of one or multiple processes whose\n"
-        "\t                           virtual address spaces will be scanned\n"
-        "\t                           If this option is not used, the address spaces of all\n"
-        "\t                           processes will be scanned.\n"
-        "\t                           This option is used for immediate scanning and has no\n"
-        "\t                           effect if any syscall trigger is used.\n"
+        "\t                           PIDs of one or multiple processes whose virtual address spaces\n"
+        "\t                           will be scanned while immediate scanning (--yarascanner-scan-now).\n"
+        "\t                           If this option is not given all process address spaces will\n"
+        "\t                           be scanned.\n"
+        "\t                           This option is only used for immediate scanning and has no\n"
+        "\t                           effect on scans that happens related to syscall triggers or\n"
+        "\t                           external requests.\n"
         "\t                           (comma seperated list without spaces)\n"
         "\t                           example: 354,7896,6234,125\n"
+        "\t --yarascanner-scan-on-request\n"
+        "\t                           The YaraScanner plugin performs scans on requests from other\n"
+        "\t                           external DRAKVUF plugins (e.g. EtwEventMon).\n"
         "\t --yarascanner-syscall-trigger <list with syscall names>\n"
         "\t                           If this option is used, the yarascanner scans the address space\n"
         "\t                           of the process that triggers one of the given syscalls\n"
         "\t                           (triggered scanning).\n"
-        "\t                           Otherwise all specified processes (--yarascanner-pid) will\n"
-        "\t                           be scanned now (immediate scanning).\n"
         "\t                           (comma seperated list without spaces)\n"
         "\t                           example: NtTerminateProcess,KeDelayExecutionThread,KiDeliverApc\n"
         "\t --yarascanner-include-pids <list with pids>\n"
         "\t                           When a process triggers one of the specified system call traps\n"
         "\t                           it will only be scanned if it is in this list.\n"
         "\t                           This option is used for triggered scanning and has no\n"
-        "\t                           effect if no syscall trap is specified (immediate scanning).\n"
+        "\t                           effect if no syscall trap is specified (immediate/requested scanning).\n"
         "\t                           (comma seperated list without spaces)\n"
         "\t                           example: 354,7896,6234,125\n"
         "\t --yarascanner-exclude-pids <list with pids>\n"
         "\t                           When a process triggers one of the specified system call traps\n"
         "\t                           it will only be scanned if it is not in this list.\n"
         "\t                           This option is used for triggered scanning and has no\n"
-        "\t                           effect if no syscall trap is specified (immediate scanning).\n"
+        "\t                           effect if no syscall trap is specified (immediate/requested scanning).\n"
         "\t                           (comma seperated list without spaces)\n"
         "\t                           example: 354,7896,6234,125\n"
         "\t --yarascanner-permission-filter <permissions>\n"
@@ -672,8 +682,8 @@ static void print_usage()
         "\t                           inside the VM.\n"
         "\t                           Regular ActivityID is a 128 bit GUID, but we use the 128 bit space in a different way.\n"
         "\t                           The 64 higher bits are used for the writtenEventCount value.\n"
-        "\t                           The 64 lower bits are used for an IDENTIFICATION_PREFIX which is set to 0x5878587858785878.\n"
-        "\t                           Ihis IDENTIFICATION_PREFIX value can be interpreted as the string \"XxXxXxXx\".\n"
+        "\t                           The 64 lower bits are used for an IDENTIFICATION_PREFIX which is set to 0x5349537245707948.\n"
+        "\t                           Ihis IDENTIFICATION_PREFIX value can be interpreted as the string \"HypErSIS\".\n"
         "\t                           Be aware that the host generated event number insertion only works for ETW events signaled from kernel mode.\n"
         "\t --etw-host-generated-event-number-ringbuffer-size <size>\n"
         "\t                           Specifies the size (in bytes) of the ring buffer allocated in Non-Paged-Pool of the guest Windows kernel\n"
@@ -698,12 +708,12 @@ static void print_usage()
 #endif
         "\t --trapmgr-no-breakpoint-removal\n"
         "\t                           This is a workaround to prevent Null-Domain crashes related to breakpoint removal at high \n"
-        "\t                           frequencies. It disables the removal of breakpoints managed via TrapManager of LibXXX. \n"
+        "\t                           frequencies. It disables the removal of breakpoints managed via TrapManager of LibHypersis. \n"
         "\t                           This workaround degrades the performance of DRAKVUF and causes the execution speed \n"
         "\t                           to decrease over time as the number of breakpoints continues to increase. \n"
         "\t                           However, it is a workaround that presumably prevents the Null-Domain crashes. \n"
-        "\t                           see: https://XXX/issues/23 \n"
-        "\t                                https://XXX/issues/48 \n"
+        "\t                           see: https://gitlab.internet-sicherheit.de/hypersis/hypersis-sandbox/-/issues/23 \n"
+        "\t                                https://gitlab.internet-sicherheit.de/hypersis/hypersis-drakvuf/-/issues/48 \n"
         "\t                                https://github.com/tklengyel/drakvuf/issues/1740 \n"
 #ifdef ENABLE_PLUGIN_MOCKBREAKPOINT
         "\t --mockbp-pid <pid>\n"
@@ -763,11 +773,12 @@ int main(int argc, char** argv)
 #endif
 
     // install SegFault handler
-    struct sigaction act_segFault;
-    act_segFault.sa_sigaction = on_segFault_occured;
-    act_segFault.sa_flags = SA_SIGINFO | SA_RESTART;
-    sigemptyset(&act_segFault.sa_mask);
-    sigaction(SIGSEGV, &act_segFault, nullptr);
+    struct sigaction act_memoryException;
+    act_memoryException.sa_sigaction = on_memoryException_occured;
+    act_memoryException.sa_flags = SA_SIGINFO | SA_RESTART;
+    sigemptyset(&act_memoryException.sa_mask);
+    sigaction(SIGSEGV, &act_memoryException, nullptr);
+    sigaction(SIGBUS,  &act_memoryException, nullptr);
 
     eprint_current_time();
 
@@ -863,7 +874,9 @@ int main(int argc, char** argv)
         opt_yarascanner_rule,
         opt_yarascanner_ruleset,
         opt_yarascanner_automaton,
+        opt_yarascanner_scan_now,
         opt_yarascanner_pid,
+        opt_yarascanner_scan_on_request,
         opt_yarascanner_syscall_trigger,
         opt_yarascanner_include_pids,
         opt_yarascanner_exclude_pids,
@@ -986,7 +999,9 @@ int main(int argc, char** argv)
         {"yarascanner-rule", required_argument, NULL, opt_yarascanner_rule},
         {"yarascanner-ruleset", required_argument, NULL, opt_yarascanner_ruleset},
         {"yarascanner-automaton", required_argument, NULL, opt_yarascanner_automaton},
+        {"yarascanner-scan-now", no_argument, NULL, opt_yarascanner_scan_now},
         {"yarascanner-pid", required_argument, NULL, opt_yarascanner_pid},
+        {"yarascanner-scan-on-request", no_argument, NULL, opt_yarascanner_scan_on_request},
         {"yarascanner-syscall-trigger", required_argument, NULL, opt_yarascanner_syscall_trigger},
         {"yarascanner-include-pids", required_argument, NULL, opt_yarascanner_include_pids},
         {"yarascanner-exclude-pids", required_argument, NULL, opt_yarascanner_exclude_pids},
@@ -1434,8 +1449,14 @@ int main(int argc, char** argv)
             case opt_yarascanner_automaton:
                 options.yarascanner_automaton = optarg;
                 break;
+            case opt_yarascanner_scan_now:
+                options.yarascanner_scan_now = true;
+                break;
             case opt_yarascanner_pid:
                 options.yarascanner_pid_list = optarg;
+                break;
+            case opt_yarascanner_scan_on_request:
+                options.yarascanner_scan_on_request = true;
                 break;
             case opt_yarascanner_syscall_trigger:
                 options.yarascanner_syscall_trigger_list = optarg;

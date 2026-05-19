@@ -739,6 +739,15 @@ int drakvuf_plugins::start(const drakvuf_plugin_t plugin_id,
                         throw -1;
                     }
 
+                    if (options->yarascanner_scan_now)
+                    {
+                        config.scanNow = true;
+                    }
+                    else
+                    {
+                        config.scanNow = false;
+                    }
+
                     if (options->yarascanner_pid_list != nullptr)
                     {
                         const char* pidListStr = options->yarascanner_pid_list;
@@ -768,6 +777,16 @@ int drakvuf_plugins::start(const drakvuf_plugin_t plugin_id,
                                 pidListStr++;
                             }
                         }
+                        config.scanNow = true;
+                    }
+
+                    if (options->yarascanner_scan_on_request)
+                    {
+                        config.scanOnRequest = true;
+                    }
+                    else
+                    {
+                        config.scanOnRequest = false;
                     }
 
                     if (options->yarascanner_syscall_trigger_list != nullptr)

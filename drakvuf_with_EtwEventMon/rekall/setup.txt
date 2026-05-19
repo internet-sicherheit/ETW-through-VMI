@@ -13,7 +13,7 @@ add to .bash_aliases
 
 function rekallArgs()
 {
-    <path_to_repo>/drakvuf/rekall/getDrakRekallOptions.sh $@
+    <path_to_repo>/hypersis-drakvuf/rekall/getDrakRekallOptions.sh $@
 }
 
 so you can use it in DRAKVUF command

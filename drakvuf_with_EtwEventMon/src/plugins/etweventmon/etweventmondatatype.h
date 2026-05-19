@@ -1,15 +1,29 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
 #ifndef ETWEVENTMONDATATYPE_H
 #define ETWEVENTMONDATATYPE_H
 
-#include "libxxx/types.h"
-#include "libxxx/exception/exception.h"
-#include "libxxx/stringutils/stringutils.h"
-#include "libxxx/stringutils/tokenizer.h"
-#include "libxxx/guid/guid.h"
+#include "libhypersis/types.h"
+#include "libhypersis/exception/exception.h"
+#include "libhypersis/stringutils/stringutils.h"
+#include "libhypersis/stringutils/tokenizer.h"
+#include "libhypersis/guid/guid.h"
 
 #include "etwproviderclassinfo.h"
 
@@ -276,8 +290,11 @@ inline SINT64        readSignedNumber      (IN const CppStr& token) THROWS(Parsi
     SINT64 value = UNDEFINED64;
     try
     {
+        CppStr filteredToken = token;
+        filteredToken.erase(std::remove(filteredToken.begin(), filteredToken.end(), '\''), filteredToken.end());
+
         CHAR* strEnd = nullptr;
-        value = std::strtoll(token.c_str(), &strEnd, 0) THROWS(InvalidArgException, OutOfRangeException);
+        value = std::strtoll(filteredToken.c_str(), &strEnd, 0) THROWS(InvalidArgException, OutOfRangeException);
     }
     catch (const InvalidArgException& caughtException)
     {
@@ -327,8 +344,11 @@ inline UINT64        readUnsignedNumber    (IN const CppStr& token) THROWS(Parsi
     {
         try
         {
+            CppStr filteredToken = token;
+            filteredToken.erase(std::remove(filteredToken.begin(), filteredToken.end(), '\''), filteredToken.end());
+
             CHAR* strEnd = nullptr;
-            value = std::strtoull(token.c_str() + 1, &strEnd, 0) THROWS(InvalidArgException, OutOfRangeException);
+            value = std::strtoull(filteredToken.c_str() + 1, &strEnd, 0) THROWS(InvalidArgException, OutOfRangeException);
         }
         catch (const InvalidArgException& caughtException)
         {
@@ -413,19 +433,23 @@ inline FLAG64        readFlagField         (IN const CppStr& token) THROWS(Parsi
         {
             throw ParsingException("Could not parse FlagField literal. (Missing \')", token);
         }
-        UINT16 posBegin = 1;
-        do
-        {
-            posBegin++;
-            UINT64 posEnd = token.find('\'', posBegin);
-            if (posEnd == NPOS)
-            {
-                break;
-            }
+        UINT16 posBegin = 2;
+        UINT64 posEnd   = token.size() - 1;
+        value = readUnsignedNumber(CppStr("U") + token.substr(posBegin, posEnd - posBegin)) THROWS(ParsingException);
 
-            value |= readUnsignedNumber(CppStr("U") + token.substr(posBegin, posEnd - posBegin)) THROWS(ParsingException);
-            posBegin = posEnd;
-        } while(token[posBegin] != '\'' && posBegin < (token.size() - 1));
+        //do
+        //{
+        //    posBegin++;
+        //    UINT64 posEnd = token.find('\'', posBegin);
+        //    if (posEnd == NPOS)
+        //    {
+        //        break;
+        //    }
+        //
+        //    value |= readUnsignedNumber(CppStr("U") + token.substr(posBegin, posEnd - posBegin)) THROWS(ParsingException);
+        //    posBegin = posEnd;
+        //} while(token[posBegin] != '\'' && posBegin < (token.size() - 1));
+
         return value;
     }
 

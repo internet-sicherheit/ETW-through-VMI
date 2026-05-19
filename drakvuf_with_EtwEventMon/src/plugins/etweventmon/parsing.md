@@ -1,18 +1,18 @@
 # Parsing ETW events
 
-Binary representations are used to quickly record and efficiently store large quantities of ETW events.
-- Windows stores ETW events using the ETL format (Event Trace Log), which closely corresponds to the binary representation in the ETW session buffers.
-- The VMI-based solution to capture ETW events of a Windows VM from host developed in the XXX project stores ETW events using the XED format (Extracted Event Data).
+Binary representations are used to quickly record and efficiently store large quantities of ETW events. 
+- Windows stores ETW events using the ETL format (Event Trace Log), which closely corresponds to the binary representation in the ETW session buffers.  
+- The VMI-based solution to capture ETW events of a Windows VM from host developed in the HypErSIS project stores ETW events using the XED format (Extracted Event Data).
   - There are different version of XED
-    - Version 1: XED, output of the PyKD script `etw-event-extractor` developed and used as part of XXX master's thesis
-    - Version 2: XED2, output of the DRAKVUF plugin `EtwEventMon` developed and used as part of the XXX project
+    - Version 1: XED, output of the [PyKD script `etw-event-extractor`](https://gitlab.internet-sicherheit.de/ma-aschmitz/etw-event-extractor) developed and used as part of Alexander's master's thesis
+    - Version 2: XED2, output of the [DRAKVUF plugin `EtwEventMon`](https://gitlab.internet-sicherheit.de/hypersis/hypersis-drakvuf/-/tree/ubuntu-22-04/src/plugins/etweventmon?ref_type=heads) developed and used as part of the HypErSIS project 
     - Version 3: XED3, planned version, that reduces redundant data, especially redundant strings (not finished yet)
 
-There are two RUST tools for parsing ETW event data in XED2 or ETL format developed by XXX as part of the XXX project.
+There are two RUST tools for parsing ETW event data in XED2 or ETL format developed by Marvin Gudel as part of the HypErSIS project. 
 The applications convert the binary event data streams from pipes or files into a human-readable JSON representations.
-- etl-to-json
-- xed2json
-
+- [etl-to-json](https://gitlab.internet-sicherheit.de/wissvert-mgudel/etl-to-json)
+- [xed2json](https://gitlab.internet-sicherheit.de/wissvert-mgudel/xed2json)
+ 
 
 ## Parsing of VMI-based captured ETW events (XED2 files)
 
@@ -27,14 +27,14 @@ sudo cat /tmp/etw_events.pipe | xed2json-dev --pretty
 
 second: terminal 2
 ```
-drakvuf-dev -d Win10_Pro_64_test2 $(rekallArgs ~/VMs/Win10_Pro_64/PDB) -a etweventmon --etw-configfile ~/drakvuf/src/plugins/etweventmon/etweventmon.cfg --etw-binfile /tmp/etw_events.pipe --etw-no-buffer --etw-out-suppress-results --fast-singlestep
+drakvuf-dev -d Win10_Pro_64_test2 $(rekallArgs ~/VMs/Win10_Pro_64/PDB) -a etweventmon --etw-configfile ~/hypersis-drakvuf/src/plugins/etweventmon/etweventmon.cfg --etw-binfile /tmp/etw_events.pipe --etw-no-buffer --etw-out-suppress-results --fast-singlestep
 ```
 
-### Post Parsing
+### Post Parsing 
 
-first: record events
+first: record events 
 ```
-drakvuf-dev -d Win10_Pro_64_test2 $(rekallArgs ~/VMs/Win10_Pro_64/PDB) -a etweventmon --etw-configfile ~/drakvuf/src/plugins/etweventmon/etweventmon.cfg --etw-binfile /tmp/etw_events.xed2 --etw-no-buffer --etw-out-suppress-results --fast-singlestep
+drakvuf-dev -d Win10_Pro_64_test2 $(rekallArgs ~/VMs/Win10_Pro_64/PDB) -a etweventmon --etw-configfile ~/hypersis-drakvuf/src/plugins/etweventmon/etweventmon.cfg --etw-binfile /tmp/etw_events.xed2 --etw-no-buffer --etw-out-suppress-results --fast-singlestep
 ```
 
 second: parse recorded events
@@ -50,7 +50,7 @@ etl2json-dev /tmp/etw_events.etl /tmp/etw_events_etl.json
 
 ## Backtrace
 
-If you need a backtrace for debug purpose
+If you need a backtrace for debug purpose 
 ```
 export RUST_BACKTRACE=1
 ```
@@ -62,7 +62,7 @@ export RUST_BACKTRACE=1
 
 1. clone taeget repo from our GitLab
 ```
-git clone XXX/xed2json.git
+git clone git@gitlab.internet-sicherheit.de:wissvert-mgudel/xed2json.git
 ```
 
 2. enter the directory
@@ -93,7 +93,7 @@ cd $XED2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo build
 
 1. clone taeget repo from our GitLab
 ```
-git clone XXX/etl-to-json.git
+git clone git@gitlab.internet-sicherheit.de:wissvert-mgudel/etl-to-json.git
 ```
 
 2. enter the directory
@@ -229,11 +229,11 @@ alias etl2json-dev-build="cd $ETL2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo
 1. extract ETW Provider Class Manifests on the target Windows system
   - e.g. by using [EtwExplorer by Pavel Yosifovich](https://github.com/zodiacon/EtwExplorer)
 2. remove corrupted entries from the manifest files
-  - All known tools that can extract manifests from PE files use the function `GetManifestForRegisteredProvider` from the Microsoft perfview library for this purpose.
+  - All known tools that can extract manifests from PE files use the function `GetManifestForRegisteredProvider` from the Microsoft perfview library for this purpose. 
   - This C# library is open source: [Microsoft perfview RegisteredTraceEventParser.cs](https://github.com/microsoft/perfview/blob/main/src/TraceEvent/RegisteredTraceEventParser.cs)
   - The function has some bugs and produces a malformed XML manifest
   - It is quite easy to recognize and fix when you look at the contents of the file as a human being.
-3. add the manifest file to the `win-etw-event-rs/manifest/enabled` folder of the win-etw-event-rs repo
+3. add the manifest file to the [win-etw-event-rs/manifest/enabled](https://gitlab.internet-sicherheit.de/wissvert-mgudel/win-etw-event-rs/-/tree/main/manifest/enabled?ref_type=heads) folder of the [win-etw-event-rs repo](https://gitlab.internet-sicherheit.de/wissvert-mgudel/win-etw-event-rs)
 4. update the `win-etw-event` crate of `xed2json` or `etl-to-json`
   - `cargo update win-etw-event`
   - `cd $XED2JSON_PATH; eval \`ssh-agent -s\`; ssh-add; cargo upadte win-etw-event`

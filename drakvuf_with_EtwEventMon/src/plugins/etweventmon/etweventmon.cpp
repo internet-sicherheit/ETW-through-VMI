@@ -1,10 +1,24 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
 #include "etweventmon.h"
 
-#include "libxxx/collections/collectionsoperations.h"
+#include "libhypersis/collections/collectionsoperations.h"
 
 
 
@@ -28,181 +42,242 @@ EtwEventMon::EtwEventMon(IN Drakvuf* drakvuf, IN const EtwEventMonConfig* config
     this->userModeETW   = config->userModeETW;
     this->kernelModeETW = config->kernelModeETW;
 
-
-    /*  1.  open log file  */
-    this->logStream = nullptr;
-    if (config->logFilePathName != "")
+    try
     {
-        this->logStream = fopen(config->logFilePathName.c_str(), "w");
-        if (this->logStream == nullptr)
+        /*  1.  open log file  */
+        this->logStream = nullptr;
+        if (config->logFilePathName != "")
         {
-            fprintf(stderr, "[EtwEventMon] Could not open or create log file %s\n", config->logFilePathName.c_str());
-            fprintf(stderr, "              %s (%d)\n", strerror(errno), errno);
-            fflush(stderr);
+            this->logStream = fopen(config->logFilePathName.c_str(), "w");
+            if (this->logStream == nullptr)
+            {
+                fprintf(stderr, "[EtwEventMon] Could not open or create log file %s\n", config->logFilePathName.c_str());
+                fprintf(stderr, "              %s (%d)\n", strerror(errno), errno);
+                fflush(stderr);
+                throw EXIT_FAILURE;
+            }
+        }
+
+
+        /*  2.  init logger  */
+        Logger::init(stdout, stderr, this->logStream,
+                     config->verbosityLevelStdOut, config->verbosityLevelLog,
+                     config->resultsInStdOut,      config->resultsInLog,
+                     config->autoFlushStdOut,      config->autoFlushLog,
+                     "[EtwEventMon]", "             ", "    ");
+
+
+        /*  3.  open binary output file (*.xed2)  */
+        this->binaryOutStream = nullptr;
+        if (config->binaryOutFilePathName != "")
+        {
+            this->binaryOutStream = fopen(config->binaryOutFilePathName.c_str(), "wb");
+            if (this->binaryOutStream == nullptr)
+            {
+                LOGF_ERROR(HEAD, "Could not open or create binary output file %s\n"
+                           "%s (%d)\n",
+                           config->binaryOutFilePathName.c_str(),
+                           strerror(errno), errno);
+                if (this->logStream != nullptr) { fclose(this->logStream); this->logStream = nullptr; }
+                throw EXIT_FAILURE;
+            }
+        }
+
+
+        /*  4.  create a trap manager  */
+        this->trapManager = new TrapManager(this->drakvuf);
+
+
+        /*  5.  init ETW provider class infos  */
+        initProviderClassGUID();
+
+
+        /*  6.  determine PDB symbols  */
+        try
+        {
+            Symbols::init(this->drakvuf, config->ntoskrnlSymbolsFilePathName) THROWS(SymbolException);
+            EtwSymbols::MODULES[ETW_MODULE_SYM__NT        ].setRekallSymbolsFile(config->ntoskrnlSymbolsFilePathName);
+            EtwSymbols::MODULES[ETW_MODULE_SYM__NTDLL     ].setRekallSymbolsFile(config->ntdllSymbolsFilePathName);
+            EtwSymbols::MODULES[ETW_MODULE_SYM__KERNELBASE].setRekallSymbolsFile(config->kernelbaseSymbolsFilePathName);
+            EtwSymbols::MODULES[ETW_MODULE_SYM__ADVAPI32  ].setRekallSymbolsFile(config->advapi32SymbolsFilePathName);
+            EtwSymbols::determineInfosFromPDB(this->drakvuf) THROWS(SymbolException);
+        }
+        catch (const SymbolException& caughtException)
+        {
+            LOG_ERROR_EXCEPTION(caughtException);
+            delete this->trapManager; this->trapManager = nullptr;
+            if (this->binaryOutStream != nullptr)
+            {
+                fclose(this->binaryOutStream);
+                this->binaryOutStream = nullptr;
+            }
+            if (this->logStream != nullptr)
+            {
+                fclose(this->logStream);
+                this->logStream = nullptr;
+            }
+            throw EXIT_FAILURE;
+        }
+        LOG_DEBUG_CLASS(EtwSymbols, VERBOSITY_2);
+
+
+        /*  7.  determine dummy process id */
+        this->dummyProcessID = this->getDummyProcessID();
+
+
+        /*  8.  initialize global injector lock  */
+        this->globalInjectorLock = UNLOCKED;
+
+
+        /*  9.  create the provider class manager and the enable callback injector for provider activation */
+        if (true)
+        {
+            this->providerEnableCallbackInjector = new EtwProviderEnableCallbackInjector(this->drakvuf, this->trapManager,
+                                                                                         &(this->globalInjectorLock));
+            this->providerClassManager = new EtwProviderClassManager(this->drakvuf, this->trapManager,
+                                                                     config->userModeETW, config->kernelModeETW,
+                                                                     this->dummyProcessID,
+                                                                     config->providerHandleZeroingProtection
+                                                                        ? &(this->providerHandleZeroingProtectionMap)
+                                                                        : nullptr,
+                                                                     config->providerHandleZeroingProtectionWarning);
+        }
+
+
+        /* 10.  create the event ID buffer and the pool allocation injector */
+        if (config->insertHostGeneratedEventNumber)
+        {
+            this->poolAllocationInjector = new EtwPoolAllocationInjector(this->drakvuf, this->trapManager,
+                                                                         &(this->globalInjectorLock));
+            this->eventIdBuffer = new EtwEventIdBuffer(this->drakvuf, this->poolAllocationInjector,
+                                                       config->hostGeneratedEventNumberRingbufferSize);
+        }
+
+
+        /* 11.  create the event monitoring processor */
+        try
+        {
+            this->eventProcessor = new EtwEventMonProcessor(this->drakvuf,
+                                                            this->trapManager,
+                                                            config->configFilePathName,
+                                                            this->providerClassManager,
+                                                            this->providerEnableCallbackInjector,
+                                                            this->binaryOutStream,
+                                                            outputFormat,
+                                                            config->noBuffer,
+                                                            config->printUnusedFields,
+                                                            config->insertHostGeneratedEventNumber
+                                                                ? this->eventIdBuffer
+                                                                : nullptr,
+                                                            config->providerHandleZeroingProtection
+                                                                ? &(this->providerHandleZeroingProtectionMap)
+                                                                : nullptr,
+                                                            config->providerHandleZeroingProtectionWarning)
+                                                            THROWS(ConfigException);
+        }
+        catch (const ConfigException& caughtException)
+        {
+            LOG_ERROR_EXCEPTION(caughtException);
+            throw EXIT_FAILURE;
+        }
+
+
+        /* 12.  register ETW event extraction breakpoints  */
+        try
+        {
+            this->registerEventExtractionTraps() THROWS(SymbolException, TrapManagerException);
+        }
+        catch (const SymbolException& caughtException)
+        {
+            LOG_ERROR_EXCEPTION(caughtException);
+            throw EXIT_FAILURE;
+        }
+        catch (const TrapManagerException& caughtException)
+        {
+            LOG_ERROR_EXCEPTION(caughtException);
+            throw EXIT_FAILURE;
+        }
+
+
+        /* 13.  register initialization breakpoints */
+        try
+        {
+            this->registerInitializationTraps() THROWS(SymbolException, TrapManagerException);
+        }
+        catch (const SymbolException& caughtException)
+        {
+            LOG_ERROR_EXCEPTION(caughtException);
+            throw EXIT_FAILURE;
+        }
+        catch (const TrapManagerException& caughtException)
+        {
+            LOG_ERROR_EXCEPTION(caughtException);
+            throw EXIT_FAILURE;
+        }
+
+
+        /* 14.  register ETW provider registration breakpoints */
+        try
+        {
+            if (config->providerRegistrationMonitoring)
+                this->registerProviderRegistrationTraps() THROWS(SymbolException, TrapManagerException);
+        }
+        catch (const SymbolException& caughtException)
+        {
+            LOG_ERROR_EXCEPTION(caughtException);
+            throw EXIT_FAILURE;
+        }
+        catch (const TrapManagerException& caughtException)
+        {
+            LOG_ERROR_EXCEPTION(caughtException);
             throw EXIT_FAILURE;
         }
     }
-
-
-    /*  2.  init logger  */
-    Logger::init(stdout, stderr, this->logStream,
-                 config->verbosityLevelStdOut, config->verbosityLevelLog,
-                 config->resultsInStdOut,      config->resultsInLog,
-                 config->autoFlushStdOut,      config->autoFlushLog,
-                 "[EtwEventMon]", "             ", "    ");
-
-
-    /*  3.  open binary output file (*.xed2)  */
-    this->binaryOutStream = nullptr;
-    if (config->binaryOutFilePathName != "")
+    catch (const EXCEPTION& caughtException)
     {
-        this->binaryOutStream = fopen(config->binaryOutFilePathName.c_str(), "wb");
-        if (this->binaryOutStream == nullptr)
+        // Clean up partially allocated resources before re-throwing
+        if (this->eventProcessor != nullptr)
         {
-            LOGF_ERROR(HEAD, "Could not open or create bianry output file %s\n"
-                       "%s (%d)\n",
-                       config->binaryOutFilePathName.c_str(),
-                       strerror(errno), errno);
-            throw EXIT_FAILURE;
+            delete this->eventProcessor;
+            this->eventProcessor = nullptr;
         }
-    }
+        if (this->eventIdBuffer != nullptr)
+        {
+            delete this->eventIdBuffer;
+            this->eventIdBuffer = nullptr;
+        }
+        if (this->poolAllocationInjector != nullptr)
+        {
+            delete this->poolAllocationInjector;
+            this->poolAllocationInjector = nullptr;
+        }
+        if (this->providerClassManager != nullptr)
+        {
+            delete this->providerClassManager;
+            this->providerClassManager = nullptr;
+        }
+        if (this->providerEnableCallbackInjector != nullptr)
+        {
+            delete this->providerEnableCallbackInjector;
+            this->providerEnableCallbackInjector = nullptr;
+        }
+        if (this->trapManager != nullptr)
+        {
+            delete this->trapManager;
+            this->trapManager = nullptr;
+        }
 
+        if (this->binaryOutStream != nullptr)
+        {
+            fclose(this->binaryOutStream);
+            this->binaryOutStream = nullptr;
+        }
+        if (this->logStream       != nullptr)
+        {
+            fclose(this->logStream);
+            this->logStream = nullptr;
+        }
 
-    /*  4.  create a trap manager  */
-    this->trapManager = new TrapManager(this->drakvuf);
-
-
-    /*  5.  init ETW provider class infos  */
-    initProviderClassGUID();
-
-
-    /*  6.  determine PDB symbols  */
-    try
-    {
-        Symbols::init(this->drakvuf, config->ntoskrnlSymbolsFilePathName) THROWS(SymbolException);
-        EtwSymbols::MODULES[ETW_MODULE_SYM__NT        ].setRekallSymbolsFile(config->ntoskrnlSymbolsFilePathName);
-        EtwSymbols::MODULES[ETW_MODULE_SYM__NTDLL     ].setRekallSymbolsFile(config->ntdllSymbolsFilePathName);
-        EtwSymbols::MODULES[ETW_MODULE_SYM__KERNELBASE].setRekallSymbolsFile(config->kernelbaseSymbolsFilePathName);
-        EtwSymbols::MODULES[ETW_MODULE_SYM__ADVAPI32  ].setRekallSymbolsFile(config->advapi32SymbolsFilePathName);
-        EtwSymbols::determineInfosFromPDB(this->drakvuf) THROWS(SymbolException);
-    }
-    catch (const SymbolException& caughtException)
-    {
-        LOG_ERROR_EXCEPTION(caughtException);
-        throw EXIT_FAILURE;
-    }
-    LOG_DEBUG_CLASS(EtwSymbols, VERBOSITY_2);
-
-
-    /*  7.  determine dummy process id */
-    this->dummyProcessID = this->getDummyProcessID();
-
-
-    /*  8.  initialize global injector lock  */
-    this->globalInjectorLock = UNLOCKED;
-
-
-    /*  9.  create the provider class manager and the enable callback injector for provider activation */
-    if (true)
-    {
-        this->providerEnableCallbackInjector = new EtwProviderEnableCallbackInjector(this->drakvuf, this->trapManager,
-                                                                                     &(this->globalInjectorLock));
-        this->providerClassManager = new EtwProviderClassManager(this->drakvuf, this->trapManager,
-                                                                 config->userModeETW, config->kernelModeETW,
-                                                                 this->dummyProcessID,
-                                                                 config->providerHandleZeroingProtection
-                                                                    ? &(this->providerHandleZeroingProtectionMap)
-                                                                    : nullptr,
-                                                                 config->providerHandleZeroingProtectionWarning);
-    }
-
-
-    /* 10.  create the event ID buffer and the pool allocation injector */
-    if (config->insertHostGeneratedEventNumber)
-    {
-        this->poolAllocationInjector = new EtwPoolAllocationInjector(this->drakvuf, this->trapManager,
-                                                                     &(this->globalInjectorLock));
-        this->eventIdBuffer = new EtwEventIdBuffer(this->drakvuf, this->poolAllocationInjector,
-                                                   config->hostGeneratedEventNumberRingbufferSize);
-    }
-
-
-    /* 11.  create the event monitoring processor */
-    try
-    {
-        this->eventProcessor = new EtwEventMonProcessor(this->drakvuf,
-                                                        this->trapManager,
-                                                        config->configFilePathName,
-                                                        this->providerClassManager,
-                                                        this->providerEnableCallbackInjector,
-                                                        this->binaryOutStream,
-                                                        outputFormat,
-                                                        config->noBuffer,
-                                                        config->printUnusedFields,
-                                                        config->insertHostGeneratedEventNumber
-                                                            ? this->eventIdBuffer
-                                                            : nullptr,
-                                                        config->providerHandleZeroingProtection
-                                                            ? &(this->providerHandleZeroingProtectionMap)
-                                                            : nullptr,
-                                                        config->providerHandleZeroingProtectionWarning)
-                                                        THROWS(ConfigException);
-    }
-    catch (const ConfigException& caughtException)
-    {
-        LOG_ERROR_EXCEPTION(caughtException);
-        throw EXIT_FAILURE;
-    }
-
-
-    /* 12.  register ETW event extraction breakpoints  */
-    try
-    {
-        this->registerEventExtractionTraps() THROWS(SymbolException, TrapManagerException);
-    }
-    catch (const SymbolException& caughtException)
-    {
-        LOG_ERROR_EXCEPTION(caughtException);
-        throw EXIT_FAILURE;
-    }
-    catch (const TrapManagerException& caughtException)
-    {
-        LOG_ERROR_EXCEPTION(caughtException);
-        throw EXIT_FAILURE;
-    }
-
-
-    /* 13.  register initialization breakpoints */
-    try
-    {
-        this->registerInitializationTraps() THROWS(SymbolException, TrapManagerException);
-    }
-    catch (const SymbolException& caughtException)
-    {
-        LOG_ERROR_EXCEPTION(caughtException);
-        throw EXIT_FAILURE;
-    }
-    catch (const TrapManagerException& caughtException)
-    {
-        LOG_ERROR_EXCEPTION(caughtException);
-        throw EXIT_FAILURE;
-    }
-
-
-    /* 14.  register ETW provider registration breakpoints */
-    try
-    {
-        if (config->providerRegistrationMonitoring)
-            this->registerProviderRegistrationTraps() THROWS(SymbolException, TrapManagerException);
-    }
-    catch (const SymbolException& caughtException)
-    {
-        LOG_ERROR_EXCEPTION(caughtException);
-        throw EXIT_FAILURE;
-    }
-    catch (const TrapManagerException& caughtException)
-    {
-        LOG_ERROR_EXCEPTION(caughtException);
         throw EXIT_FAILURE;
     }
 }
@@ -217,8 +292,6 @@ EtwEventMon::~EtwEventMon()
     {
         fclose(this->binaryOutStream);
     }
-
-
 
     delete this->eventProcessor;
 
@@ -648,13 +721,19 @@ EventResponse EtwEventMon::on_NTDLL_EtwpEventWriteFull_triggered(INOUT TrapInfo*
             trapInfo->regs->rsp += 8;
             trapInfo->regs->rax = 0;    // Return: NTSTATUS_SUCCESS
 
-            return response | VMI_EVENT_RESPONSE_SET_REGISTERS;
+            response |= VMI_EVENT_RESPONSE_SET_REGISTERS;
         }
         catch (const VmiException& caughtException)
         {
             LOG_ERROR_EXCEPTION(caughtException);
         }
     }
+
+    // Protection against malicious hooks that use hardware breakpoints, such those used by the Kazuar malware.
+    // see: https://r136a1.dev/2026/01/14/command-and-evade-turlas-kazuar-v3-loader/
+    // These lines remove the malicious hardware breakpoint.
+    //trapInfo->regs->dr7 = 0;
+    //response |= VMI_EVENT_RESPONSE_SET_REGISTERS;
 
     return response;
 }
@@ -767,6 +846,8 @@ EventResponse EtwEventMon::on_NTOSKRNL_EtwRegister_triggered(INOUT TrapInfo* tra
 
     LOG_DEBUG(VERBOSITY_4, HEAD | FLUSH, "nt!EtwRegister triggered.\n");
 
+    EventResponse response = VMI_EVENT_RESPONSE_NONE;
+
     try
     {
         VmiStatus vmiStatus  = VMI_FAILURE;
@@ -828,7 +909,6 @@ EventResponse EtwEventMon::on_NTOSKRNL_EtwRegister_triggered(INOUT TrapInfo* tra
         trapContext->callbackContextAddr      = callbackContextAddr;
         trapContext->regHandleDestinationAddr = regHandleDestinationAddr;
 
-
         // install return breakpoint
 
         // get return address
@@ -837,6 +917,7 @@ EventResponse EtwEventMon::on_NTOSKRNL_EtwRegister_triggered(INOUT TrapInfo* tra
         vmiStatus = vmi_read_64_va(this->vmiLock, returnPointerAddr, SYSTEM_PROCESS, &returnAddr);
         if (vmiStatus != VMI_SUCCESS || returnAddr == NULLADDR64)
         {
+            delete trapContext;
             throw VmiException("Could not read return address from stack.", vmiStatus, returnPointerAddr);
         }
 
@@ -848,11 +929,14 @@ EventResponse EtwEventMon::on_NTOSKRNL_EtwRegister_triggered(INOUT TrapInfo* tra
         drakStatus = drakvuf_get_current_irql(drakvuf, trapInfo, &irql);
         if (!drakStatus || irql == UNDEFINED8)
         {
+            delete trapContext;
             throw VmiException("Could not determine IRQL.", drakStatus);
         }
 
         // install breakpoint
-        this->trapManager->registerKernelSpaceBreakpointTrap("Nt_EtwRegister_ReturnTrap",
+        try
+        {
+            this->trapManager->registerKernelSpaceBreakpointTrap("Nt_EtwRegister_ReturnTrap",
                                                              returnAddr,
                                                              threadID,
                                                              irql,
@@ -860,6 +944,14 @@ EventResponse EtwEventMon::on_NTOSKRNL_EtwRegister_triggered(INOUT TrapInfo* tra
                                                              ToContextRelatedTrapCallbackPtr(&EtwEventMon::on_NTOSKRNL_EtwRegister_return_triggered),
                                                              (VOID*) trapContext)
                                                              THROWS(TrapManagerException);
+        }
+        catch(const TrapManagerException& caughtException)
+        {
+            delete trapContext;
+            throw caughtException;
+        }
+
+
     }
     catch (const VmiException& caughtException)
     {
@@ -874,7 +966,7 @@ EventResponse EtwEventMon::on_NTOSKRNL_EtwRegister_triggered(INOUT TrapInfo* tra
         LOG_ERROR_EXCEPTION(caughtException);
     }
 
-    return VMI_EVENT_RESPONSE_NONE;
+    return response;
 }
 
 
@@ -883,7 +975,10 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_triggered(INOUT TrapInfo* t
 {
     UNUSED(payload);
 
-    LOG_DEBUG(VERBOSITY_4, HEAD | FLUSH, "ntdll!EtwEventRegister triggered.\n");
+    // VERBOSITY_4
+    LOG_DEBUG(VERBOSITY_1, HEAD | FLUSH, "ntdll!EtwEventRegister triggered.\n");
+
+    EventResponse response = VMI_EVENT_RESPONSE_NONE;
 
     try
     {
@@ -895,7 +990,7 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_triggered(INOUT TrapInfo* t
         if (drakvuf_is_wow64(this->drakvuf, trapInfo))
         {
             LOGF_DEBUG(VERBOSITY_3, HEAD | FLUSH | INSERT,
-                       "The 32 bit WOW64 Process %d (%s) tries to register an ETW propvider. \n"
+                       "The 32 bit WOW64 Process %d (%s) tries to register an ETW provider. \n"
                        "We do not handle this because 32 bit WOW64 processes are not supported yet. \n",
                        trapInfo->proc_data.pid, getLastSearchChar(trapInfo->proc_data.name, '\\'));
             return VMI_EVENT_RESPONSE_NONE;
@@ -941,7 +1036,7 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_triggered(INOUT TrapInfo* t
             {
                 lastPageFaultAddressSpace = trapInfo->proc_data.pid;
                 lastPageFaultAddr         = providerClassGuidAddr;
-                lastPageFaultThread       = trapInfo->proc_data.pid;
+                lastPageFaultThread       = trapInfo->proc_data.tid;
                 vmiStatus = vmi_request_page_fault(this->vmiLock, trapInfo->vcpu, providerClassGuidAddr, PAGE_FAULT_CAUSE__PAGE_NOT_PRESENT_WHILE_UM_READ);
                 if (vmiStatus != VMI_SUCCESS)
                 {
@@ -951,9 +1046,10 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_triggered(INOUT TrapInfo* t
             }
         }
 
-        LOGF_DEBUG(VERBOSITY_3, HEAD | FLUSH,
-                   "Process %d (%s) tries to register an ETW propvider for ETW provider class %s (%s).\n",
-                   trapInfo->proc_data.pid, getLastSearchChar(trapInfo->proc_data.name, '\\'),
+        // VERBOSITY_3
+        LOGF_DEBUG(VERBOSITY_1, HEAD | FLUSH,
+                   "Thread %d of process %d (%s) tries to register an ETW provider for ETW provider class %s (%s).\n",
+                   trapInfo->proc_data.tid, trapInfo->proc_data.pid, getLastSearchChar(trapInfo->proc_data.name, '\\'),
                    providerClassGUID.toCppStr().c_str(), getProviderClassName(providerClassGUID).c_str());
 
         // get EnableCallback address from param
@@ -982,7 +1078,6 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_triggered(INOUT TrapInfo* t
         trapContext->callbackContextAddr = callbackContextAddr;
         trapContext->regHandleDestinationAddr = regHandleDestinationAddr;
 
-
         // install return breakpoint
 
         // get return address
@@ -991,6 +1086,7 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_triggered(INOUT TrapInfo* t
         vmiStatus = vmi_read_64_va(this->vmiLock, returnPointerAddr, trapInfo->proc_data.pid, &returnAddr);
         if (vmiStatus != VMI_SUCCESS || returnAddr == NULLADDR64)
         {
+            delete trapContext;
             throw VmiException("Could not read return address from stack.", vmiStatus, returnPointerAddr);
         }
 
@@ -1005,20 +1101,29 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_triggered(INOUT TrapInfo* t
         drakStatus = drakvuf_get_current_irql(drakvuf, trapInfo, &irql);
         if (!drakStatus || irql == UNDEFINED8)
         {
+            delete trapContext;
             throw VmiException("Could not determine IRQL.", drakStatus);
         }
 
         // install breakpoint
-        this->trapManager->registerUserSpaceBreakpointTrap("Ntdll_EtwEventRegister_ReturnTrap",
-                                                           processID,
-                                                           returnAddr,
-                                                           threadID,
-                                                           irql,
-                                                           ToTrapCallbackProviderPtr(this),
-                                                           ToContextRelatedTrapCallbackPtr(&EtwEventMon::on_NTDLL_EtwEventRegister_return_triggered),
-                                                           (VOID*) trapContext,
-                                                           true)                            // Actually, Overwrite should be set to False, but then there are errors that we do not understand.
-                                                           THROWS(TrapManagerException);
+        try
+        {
+            this->trapManager->registerUserSpaceBreakpointTrap("Ntdll_EtwEventRegister_ReturnTrap",
+                                                               processID,
+                                                               returnAddr,
+                                                               threadID,
+                                                               irql,
+                                                               ToTrapCallbackProviderPtr(this),
+                                                               ToContextRelatedTrapCallbackPtr(&EtwEventMon::on_NTDLL_EtwEventRegister_return_triggered),
+                                                               (VOID*) trapContext,
+                                                               true)                            // Actually, Overwrite should be set to False, but then there are errors that we do not understand.
+                                                               THROWS(TrapManagerException);
+        }
+        catch(const TrapManagerException& caughtException)
+        {
+            delete trapContext;
+            throw caughtException;
+        }
     }
     catch (const VmiException& caughtException)
     {
@@ -1038,7 +1143,13 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_triggered(INOUT TrapInfo* t
         LOG_ERROR_EXCEPTION(caughtException);
     }
 
-    return VMI_EVENT_RESPONSE_NONE;
+    // Protection against malicious hooks that use hardware breakpoints, such those used by the Kazuar malware.
+    // see: https://r136a1.dev/2026/01/14/command-and-evade-turlas-kazuar-v3-loader/
+    // These lines remove the malicious hardware breakpoint.
+    //trapInfo->regs->dr7 = 0;
+    //response |= VMI_EVENT_RESPONSE_SET_REGISTERS;
+
+    return response;
 }
 
 
@@ -1074,7 +1185,7 @@ EventResponse EtwEventMon::on_NTOSKRNL_EtwRegister_return_triggered(INOUT TrapIn
         vmiStatus = vmi_read_64_va(this->vmiLock, regHandleDestinationAddr, SYSTEM_PROCESS, &regHandle);
         if (vmiStatus != VMI_SUCCESS || regHandle == UNDEFINED64)
         {
-            throw VmiException("Cloud not read RegHandle written by called nt!EtwRegister function.",
+            throw VmiException("Could not read RegHandle written by called nt!EtwRegister function.",
                                vmiStatus, regHandleDestinationAddr);
         }
         if (regHandle == 0)
@@ -1217,7 +1328,8 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_return_triggered(INOUT Trap
 {
     EventResponse response = VMI_EVENT_RESPONSE_NONE;
 
-    LOG_DEBUG(VERBOSITY_4, HEAD | FLUSH, "ntdll!EtwEventRegister return trap triggered.\n");
+    // VERBOSITY_4
+    LOG_DEBUG(VERBOSITY_1, HEAD | FLUSH, "ntdll!EtwEventRegister return trap triggered.\n");
 
     VmiStatus vmiStatus  = VMI_FAILURE;
     BOOL      drakStatus = false;
@@ -1252,9 +1364,14 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventRegister_return_triggered(INOUT Trap
         vmiStatus = vmi_read_64_va(this->vmiLock, regHandleDestinationAddr, trapInfo->proc_data.pid, &regHandle);
         if (vmiStatus != VMI_SUCCESS || regHandle == UNDEFINED64)
         {
-            throw VmiException("Cloud not read RegHandle written by called ntdll!EtwEventRegister function.",
+            throw VmiException("Could not read RegHandle written by called ntdll!EtwEventRegister function.",
                                vmiStatus, regHandleDestinationAddr);
         }
+        // VERBOSITY_3
+        LOGF_DEBUG(VERBOSITY_1, HEAD | FLUSH,
+                   "Thread %d of process %d (%s) returned from ntdll!EtwEventRegister.  (EtwProviderClass: %s (%s)   handle: %lu   returnCode: %d)\n",
+                   trapInfo->proc_data.tid, trapInfo->proc_data.pid, getLastSearchChar(trapInfo->proc_data.name, '\\'),
+                   trapContext->providerClassGUID.toCppStr().c_str(), getProviderClassName(trapContext->providerClassGUID).c_str(), regHandle, trapInfo->regs->rax);
         if (regHandle == 0)
         {
             // If ntdll!EtwEventRegister has failed and ETW API has returned a zero RegHandle
@@ -1489,7 +1606,7 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventUnregister_triggered(INOUT TrapInfo*
         if (drakvuf_is_wow64(this->drakvuf, trapInfo))
         {
             LOGF_DEBUG(VERBOSITY_3, HEAD | FLUSH | INSERT,
-                       "The 32 bit WOW64 Process %d (%s) tries to register an ETW propvider. \n"
+                       "The 32 bit WOW64 Process %d (%s) tries to register an ETW provider. \n"
                        "We do not handle this because 32 bit WOW64 processes are not supported yet. \n",
                        trapInfo->proc_data.pid, getLastSearchChar(trapInfo->proc_data.name, '\\'));
             return VMI_EVENT_RESPONSE_NONE;
@@ -1545,7 +1662,7 @@ EventResponse EtwEventMon::on_NTDLL_EtwEventUnregister_triggered(INOUT TrapInfo*
 
 
         LOGF_DEBUG(VERBOSITY_3, HEAD | FLUSH,
-                   "Process %d (%s) tries to unregister an ETW propvider for ETW provider class %s (%s).\n",
+                   "Process %d (%s) tries to unregister an ETW provider for ETW provider class %s (%s).\n",
                    trapInfo->proc_data.pid, getLastSearchChar(trapInfo->proc_data.name, '\\'),
                    providerClassGUID.toCppStr().c_str(), getProviderClassName(providerClassGUID).c_str());
 

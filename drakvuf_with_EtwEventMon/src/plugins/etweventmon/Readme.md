@@ -20,7 +20,7 @@
                                       level 3: debug prints verbosity level 2
                                       level 4: debug prints verbosity level 3 (default)
                                    (-v --verbose is same like --etw-out-verbose 4)
-                                   (exceptions are always printed)
+                                   (exceptions are always printed)       
 --etw-log-verbose [<level>]
                                    Enables debug output and sets the verbosity level if it is given (optional)
                                    for printing into the optional additional log file.
@@ -29,7 +29,7 @@
                                       level 2: debug prints verbosity level 1
                                       level 3: debug prints verbosity level 2
                                       level 4: debug prints verbosity level 3 (default)
-                                   (exceptions are always printed)
+                                   (exceptions are always printed)       
 --etw-out-auto-flush
                                    No buffering for printing into stdout/stderr (auto flush)
 --etw-log-auto-flush
@@ -41,7 +41,7 @@
                                    Suppresses the writing of writing extracted ETW events (results) in textual/JSON representation
                                    into the optional additional log file.
 --etw-print-unused-fields
-                                   Forces printing all fields (also the undetermined/unused) of ETW event header in textual/JSON
+                                   Forces printing all fields (also the undetermined/unused) of ETW event header in textual/JSON 
                                    representation.
 --etw-no-buffer
                                    No buffering on writing binary event data (XED2) (auto flush)
@@ -52,28 +52,28 @@
                                    inside the VM.
                                    Regular ActivityID is a 128 bit GUID, but we use the 128 bit space in a different way.
                                    The 64 higher bits are used for the writtenEventCount value.
-                                   The 64 lower bits are used for an IDENTIFICATION_PREFIX which is set to 0x5878587858785878.
-                                   Ihis IDENTIFICATION_PREFIX value can be interpreted as the string "XxXxXxXx".
+                                   The 64 lower bits are used for an IDENTIFICATION_PREFIX which is set to 0x5349537245707948.
+                                   Ihis IDENTIFICATION_PREFIX value can be interpreted as the string "HypErSIS".
 ```
 
 ## Config Script
 
-`EtwEventMon` offers the ability to specify in great detail which ETW provider classes and event types should be activated
+`EtwEventMon` offers the ability to specify in great detail which ETW provider classes and event types should be activated 
 and recorded. The intercepted event signaling can be filtered using complex rules based on all common event attributes.
 
-All of this is configured exclusively via a configuration file that is specified via the command line argument `--etw-configfile`.
-If no configuration file is specified, no provider classes are activated via VMI, but all event signalings are still
+All of this is configured exclusively via a configuration file that is specified via the command line argument `--etw-configfile`. 
+If no configuration file is specified, no provider classes are activated via VMI, but all event signalings are still 
 intercepted and all events are logged unfiltered.
 
 The configuration file does not use declarative configuration parameters, as is common with other configuration files.
-Instead, an imperative programming language is used to specify which steps should be performed following the interception
-of an ETW event signaling. This imperative language has been specifically designed for the event filtering requirements
+Instead, an imperative programming language is used to specify which steps should be performed following the interception 
+of an ETW event signaling. This imperative language has been specifically designed for the event filtering requirements 
 of this DRAKVUF plugin.
 
-Do not think this implementation is slow, because for each event signaling the program/script must be read, parsed and processed
-line by line. That is not how it works. When the `EtwEventMon` plugin starts, the entire configuration script is read and compiled
-into a sequence of binary byte code instructions. This byte code instructions are executed at runtime by a software processor.
-The byte code instruction set and software processor were specifically designed for the very fast filtering of ETW event signals
+Do not think this implementation is slow, because for each event signaling the program/script must be read, parsed and processed 
+line by line. That is not how it works. When the `EtwEventMon` plugin starts, the entire configuration script is read and compiled 
+into a sequence of binary byte code instructions. This byte code instructions are executed at runtime by a software processor. 
+The byte code instruction set and software processor were specifically designed for the very fast filtering of ETW event signals 
 in this plugin. This allows for extremely flexible filtering configuration while simultaneously ensuring very fast execution.
 
 ### Syntax
@@ -82,17 +82,17 @@ in this plugin. This allows for extremely flexible filtering configuration while
 
 ### Variables
 
-To store values, the language defines the markup of variables. All varibales are static global.
+To store values, the language defines the markup of variables. All varibales are static global. 
 They will be declared at compile time and live from start of `EtwEventMon` plugin till ti's termination.
 They all have global scope and can accessed from every code location (Even from before the place where they were declared.).
 They all have global life time so values can be saved from one ETW event signaling to later ones.
-If you want variables with a life time only for one ETW event signaling,
-clear the values of this variables on every new event extraction.
+If you want variables with a life time only for one ETW event signaling, 
+clear the values of this variables on every new event extraction. 
 
 ### Datatypes
 
 In order to cleanly store, interpret, and apply operations to data, the language uses a fixed/static data type system.
-Each declared variable has a fixed data type that is specified at the time of declaration and does not change
+Each declared variable has a fixed data type that is specified at the time of declaration and does not change 
 from beginning to end.
 
 | Datatype           | var name prefix       | literal schema/example                         | description                          |
@@ -244,7 +244,7 @@ from beginning to end.
 
 ### Static compile time statements
 
-All statements their keywords begin with an exclamation mark `!` are staic compile time statements.
+All statements their keywords begin with an exclamation mark `!` are staic compile time statements. 
 They are used to declare things like variables or to perform actions at compile time.
 
 #### Declaration of variables
@@ -257,7 +257,7 @@ A variable can also be initialized with a value at compile time when it is decla
 
 `!VAR  <var_name>  :=  <literal>`
 
-ATTENTION: You are not completely free here. The variable name must be conform with fixed naming schema.
+ATTENTION: You are not completely free here. The variable name must be conform with fixed naming schema. 
 The language uses a fixed type system and the data type will be specified by the prefix of the variable name.
 
 | Datatype           | var name prefix       | description                         |
@@ -276,11 +276,11 @@ The language uses a fixed type system and the data type will be specified by the
 | Strin16Set         | `str16set_<var_name>` | set of 16 bit strings               |
 
 The language does not support any variant of implicite data type casts.
-In an assignment, the data type of the literal on the right side must exactly match
+In an assignment, the data type of the literal on the right side must exactly match 
 the data type of the variable on the left side.
 
 The static compile time declaration statements can be placed at every location in the config script because they deos not result
-in any knid of byte code instructions.
+in any knid of byte code instructions. 
 
 #### Modification of varibales
 
@@ -288,7 +288,7 @@ It is possible to add an elements to a set statically at compile time. This oper
 
 `!ADD  <set_var>  <-  <var/literal>`
 
-For flag fields there is also an static compile time `!ADD` operation which sets certain bits of a flag field
+For flag fields there is also an static compile time `!ADD` operation which sets certain bits of a flag field 
 variable at compile time.
 
 `!ADD  <flags_var>  <-  <flags_var/flags_literal>`
@@ -327,7 +327,7 @@ Set operations can only be performed on variables and literals of any set type
 `CLEAR   <set_var>`
 
 `INSERT  <set_var>  ->  <var/literal>` \
-`REMOVE  <set_var>  ->  <var/literal>`
+`REMOVE  <set_var>  ->  <var/literal>` 
 
 `MERGE      <set_var>  <-  <set_var/set_literal>` \
 `DIFF       <set_var>  ->  <set_var/set_literal>` \
@@ -365,14 +365,14 @@ Example: \
 `PRINT_MESSAGE  "Hello World!"`
 
 The instruction `PRINT` can be used to print the value of a variable or an already determined event attribute. \
-You can provide an additional message string that will printed related to the data value. \
+You can provide an additional message string that will printed related to the data value. \   
 `PRINT  <var/literal/event_attr>` \
 `PRINT  <var/literal/event_attr>  <str8_var/str8_literal>`
 
 Example: \
 `PRINT  str8set_processNames  "List of tracked process names: "`
 
-You can print the whole event with all determined attributes.
+You can print the whole event with all determined attributes. 
 Only the attributes of the event determined up to this point are printed. \
 `PRINT_EVENT`
 
@@ -461,11 +461,11 @@ For debug purpose you can print the current execution state included all variabl
 ### Initialization and interception of ETW event signalings
 
 The config script language defines two main control flows, the initialization routine and the event interception routine.
-The initialization routine will be executed ones at the start of the `EtwEventMon` plugin.
+The initialization routine will be executed ones at the start of the `EtwEventMon` plugin. 
 The event interception routine will be executed on very intercepted ETW event signaling.
 
-There are two pre defined system labels to specify the begin of the routines:
-- ` .init     ` start of initialization routine (ones at start of EtwEventMon)
+There are two pre defined system labels to specify the begin of the routines: 
+- ` .init     ` start of initialization routine (ones at start of EtwEventMon)  
 - ` .on_event ` start of the event interception routine (on every intercepted event signaling)
 
 The control flow of the initialization routine starts at the `.init:` label and ends with the `INIT_COMPLETE` instruction.
@@ -507,14 +507,14 @@ Keywords for event logging:
 - ` DETERMINE_ALL_AND_WRITE_EVENT  USE_DRAKVUF  SUPPRESS `
 - ` DETERMINE_ALL_AND_WRITE_EVENT  USE_DRAKVUF  SUPPRESS `
 
-After an abortion or the logging of an event the control flow of event signaling inside the guest software
-iside the VM will be continued. If the event signaling in the ETW API should not be continued
-within the guest software, but should instead be returned to the caller, the keyword `SUPPRESS` can be appended.
+After an abortion or the logging of an event the control flow of event signaling inside the guest software 
+iside the VM will be continued. If the event signaling in the ETW API should not be continued 
+within the guest software, but should instead be returned to the caller, the keyword `SUPPRESS` can be appended. 
 
 When an event is written, only the event attributes that were previously explicitly determined via VMI are written.
 
-If all event attributes that have not yet been explicitly determined are to be determined using VMI,
-the instruction `DETERMINE_ALL` can be used. The instruction only performs VMI reads for the event attributes
+If all event attributes that have not yet been explicitly determined are to be determined using VMI, 
+the instruction `DETERMINE_ALL` can be used. The instruction only performs VMI reads for the event attributes 
 that have not been previously determined. On determination operations you can append the `USE_DRAKVUF` keyword
 to specify that `EtwEventMon` should use functions of `libDrakvuf` to determine some of the common even attributes
 instead of own implementations.
@@ -644,7 +644,7 @@ There are special complex operations for FlagsField attributes like `event.Keywo
 
 ### Provider class activation
 
-#### Initialization
+#### Initialization 
 
 `PROVIDER  <guid_var/guid_literal>  INIT` \
 `PROVIDER  <guid_var/guid_literal>  INIT  USE_DRAKVUF`
@@ -700,11 +700,11 @@ There are special complex operations for FlagsField attributes like `event.Keywo
 PROVIDER  guid_procProvClass  START_EDIT
 
 PROVIDER  guid_procProvClass  ENABLE
-PROVIDER  guid_procProvClass  SET  levelFilter       := N'10'
+PROVIDER  guid_procProvClass  SET  levelFilter       := N'10' 
 PROVIDER  guid_procProvClass  ADD  anyKeywordsFilter <- N'0x10'   # process starts stops
 PROVIDER  guid_procProvClass  ADD  anyKeywordsFilter <- N'0x20'   # thread  starts stops
 PROVIDER  guid_procProvClass  ADD  anyKeywordsFilter <- N'0x40'   # image   loads  unloads
-PROVIDER  guid_procProvClass  SUPPRESS_POSITIVE_REQUESTS
+PROVIDER  guid_procProvClass  SUPPRESS_POSITIVE_REQUESTS  
 
 PROVIDER  guid_procProvClass  END_EDIT
 ```
@@ -713,7 +713,7 @@ PROVIDER  guid_procProvClass  END_EDIT
 !VAR  guid_procProvClass  :=  {Microsoft-Windows-Kernel-Process}
 
 PROVIDER  guid_procProvClass  ENABLE  START_EDIT
-PROVIDER  guid_procProvClass  SET  levelFilter       := N'10'
+PROVIDER  guid_procProvClass  SET  levelFilter       := N'10' 
 PROVIDER  guid_procProvClass  ADD  anyKeywordsFilter <- N'0x10'   # process starts stops
 PROVIDER  guid_procProvClass  ADD  anyKeywordsFilter <- N'0x20'   # thread  starts stops
 PROVIDER  guid_procProvClass  ADD  anyKeywordsFilter <- N'0x40'   # image   loads  unloads
@@ -777,7 +777,7 @@ ETW Event Header Struct Layout  (96 Bytes)
       |                    .                    .                    .                    |    are only
       |                                                                                   |  valid if the
       |                    .                    .                    .                    |  corresponding
-      |-----------------------------------------|--------------------|--------------------|    used falg
+      |-----------------------------------------|--------------------|--------------------|    used flag
   48  | eventID            .                    | eventVersion       | eventChannel       |     is set
       |--------------------|--------------------|--------------------|--------------------|
   52  | eventLevel         | eventOpcode        | eventTask          .                    |
@@ -865,8 +865,9 @@ typedef UsedFlagField FLAG16_USED;
 ```
 enum ExtractionMethod : ENUM8
 {
-    EXTRACTION_METHOD_NONE,                 // 0
-    EXTRACTION_METHOD_KM_ETW_WRITE_EX_64    // 1
+    EXTRACTION_METHOD__APPEND                        = 0,
+    EXTRACTION_METHOD__KM__ETW_WRITE_EX__64          = 1,
+    EXTRACTION_METHOD__UM__ETWP_EVENT_WRITE_FULL__64 = 2,
 
     // Further methods are expected in future
 };
@@ -874,5 +875,5 @@ typedef ExtractionMethod ENUM8_EM;
 ```
 
 * **Examples:**
-  * xed2_format.pdf
-  * etw.xed2
+  * [xed2_format.pdf](https://gitlab.internet-sicherheit.de/hypersis/hypersis-drakvuf/-/blob/etw-plugin-feature/src/plugins/etweventmon/xed2_format.pdf?ref_type=heads)
+  * [etw.xed2](https://gitlab.internet-sicherheit.de/hypersis/hypersis-drakvuf/-/blob/etw-plugin-feature/src/plugins/etweventmon/etw.xed2?ref_type=heads)

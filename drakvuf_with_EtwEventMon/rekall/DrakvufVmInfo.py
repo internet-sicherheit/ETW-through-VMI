@@ -1,6 +1,16 @@
 #!/usr/bin/env python3
 
+"""
+HypErSIS DRAKVUF Rekall Profile Creator
 
+created in the HypErSIS research project
+
+Author:      Alexander Schmitz, Artur Leinweber
+
+Copyright:   Institut für Internet-Sicherheit, Westfälische Hochschule
+
+URL:         https://threatlab.if-is.net/hypersis
+"""
 
 import Config
 from Logging import logger

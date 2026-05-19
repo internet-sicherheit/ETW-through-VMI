@@ -211,7 +211,9 @@ struct plugins_options
     const char* yarascanner_rule;                    // PLUGIN_YARASCANNER
     const char* yarascanner_ruleset;                 // PLUGIN_YARASCANNER
     const char* yarascanner_automaton;               // PLUGIN_YARASCANNER
+    bool yarascanner_scan_now;                       // PLUGIN_YARASCANNER
     const char* yarascanner_pid_list;                // PLUGIN_YARASCANNER
+    bool yarascanner_scan_on_request;                // PLUGIN_YARASCANNER
     const char* yarascanner_syscall_trigger_list;    // PLUGIN_YARASCANNER
     const char* yarascanner_include_pid_list;        // PLUGIN_YARASCANNER
     const char* yarascanner_exclude_pid_list;        // PLUGIN_YARASCANNER
@@ -240,7 +242,7 @@ struct plugins_options
     const char* etw_hostGeneratedEventNumberRingbufferSize; // PLUGIN_ETWEVENTMON
     bool etw_providerHandleZeroingProtection;               // PLUGIN_ETWEVENTMON
     bool etw_providerHandleZeroingProtectionNoWarnings;     // PLUGIN_ETWEVENTMON
-    bool trapmgr_noBreakpointRemoval;                       // LIB_XXX
+    bool trapmgr_noBreakpointRemoval;                       // LIB_HYPERSIS
     uint32_t mockbreakpoint_pid;        // PLUGIN_MOCKBREAKPOINT
     uint64_t mockbreakpoint_addr;       // PLUGIN_MOCKBREAKPOINT
 };

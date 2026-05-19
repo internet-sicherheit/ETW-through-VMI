@@ -1,4 +1,18 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -6,10 +20,10 @@
 #define ETWPOOLALLOCATIONINJECTOR_H
 
 
-#include "libxxx/types.h"
-#include "libxxx/logging/logger.h"
-#include "libxxx/guid/guid.h"
-#include "libxxx/trap/trapmanager.h"
+#include "libhypersis/types.h"
+#include "libhypersis/logging/logger.h"
+#include "libhypersis/guid/guid.h"
+#include "libhypersis/trap/trapmanager.h"
 
 #include "../etwsymbols.h"
 
@@ -108,7 +122,7 @@ public:
     }
     BOOL getUseQuota() const
     {
-        return this->cacheAlignment;
+        return this->useQuota;
     }
     BOOL getThrowExceptionOnFailure() const
     {
@@ -268,13 +282,13 @@ private:
     VirtAddr64 exAllocatePool2Addr;
 
 public:
-    EtwPoolAllocationInjector(IN Drakvuf* drakvuf, IN TrapManager* trapManager, MODIFY Lock* gloablInjectorLock)
+    EtwPoolAllocationInjector(IN Drakvuf* drakvuf, IN TrapManager* trapManager, MODIFY Lock* globalInjectorLock)
     : vmiLock(drakvuf)
     {
         this->drakvuf     = drakvuf;
         this->trapManager = trapManager;
 
-        this->globalInjectorLock = gloablInjectorLock;
+        this->globalInjectorLock = globalInjectorLock;
 
         this->exAllocatePool2Addr = EtwSymbols::KSPACE_FUNCTIONS[ETW_KSPACE_FUNC_SYM__NT__EX_ALLOCATE_POOL_2].getAddr();
     }
@@ -378,11 +392,13 @@ public:
         {
             LOG_ERROR_EXCEPTION(caughtException);
             this->requests.push_front(request);
+            *(this->globalInjectorLock) = UNLOCKED;
         }
         catch (const TrapManagerException& caughtException)
         {
             LOG_ERROR_EXCEPTION(caughtException);
             this->requests.push_front(request);
+            *(this->globalInjectorLock) = UNLOCKED;
         }
 
         return response;
@@ -407,7 +423,7 @@ private:
         {
             LOG_ERROR_EXCEPTION(caughtException);
         }
-        catch (const TrapManagerException caughtException)
+        catch (const TrapManagerException& caughtException)
         {
             LOG_ERROR_EXCEPTION(caughtException);
         }
@@ -468,8 +484,10 @@ private:
         SIZE16 pageUsage    = stackPtr % 4096;
         SIZE16 pageCapacity = 4096 - pageUsage;
 
-        if (pageCapacity <= SIZE_REQUIREMENT)
+        if (pageCapacity < SIZE_REQUIREMENT)
         {
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not do the function call injection, because there is not enough free space "
                                "in the current memory page of the stack.\n"
                                "Do not worry, we will try the function call injection again "
@@ -524,6 +542,10 @@ private:
         status = vmi_write_64_va(this->vmiLock, stackPtr, SYSTEM_PROCESS, &instructionPtr);
         if (status != VMI_SUCCESS)
         {
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not push return address on the stack.", status, stackPtr);
         }
 
@@ -537,15 +559,30 @@ private:
         BOOL drakStatus = drakvuf_get_current_irql(this->drakvuf, trapInfo, &irql);
         if (!drakStatus)
         {
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
             throw VmiException("Could not determine IRQL.", drakStatus);
         }
 
-        this->trapManager->registerKernelSpaceBreakpointTrap("PoolAllocationReturn", instructionPtr,
-                                                             threadID, irql,
-                                                             ToTrapCallbackProviderPtr(this),
-                                                             ToContextRelatedTrapCallbackPtr(&EtwPoolAllocationInjector::on_return_triggered),
-                                                             injectionInfo)
-                                                             THROWS(TrapManagerException);
+        try
+        {
+            this->trapManager->registerKernelSpaceBreakpointTrap("PoolAllocationReturn", instructionPtr,
+                                                                 threadID, irql,
+                                                                 ToTrapCallbackProviderPtr(this),
+                                                                 ToContextRelatedTrapCallbackPtr(&EtwPoolAllocationInjector::on_return_triggered),
+                                                                 injectionInfo)
+                                                                 THROWS(TrapManagerException);
+        }
+        catch (const TrapManagerException& caughtException)
+        {
+            // Rollback guest state: restore registers from backup
+            injectionInfo->restoreGeneralPurposeRegistersFromBackup(trapInfo->regs);
+            this->activeInjectionInfos.erase(injectionInfo);
+            delete injectionInfo;
+            throw;
+        }
 
 
 
@@ -626,8 +663,8 @@ private:
 
         // 5. resume
 
-        delete injectionInfo;
         this->activeInjectionInfos.erase(injectionInfo);
+        delete injectionInfo;
 
         *(this->globalInjectorLock) = UNLOCKED;
 

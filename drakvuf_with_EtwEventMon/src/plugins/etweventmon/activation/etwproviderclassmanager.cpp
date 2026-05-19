@@ -1,4 +1,18 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -37,6 +51,9 @@ VOID EtwProviderClassManager::init(IN BOOL useDrakvuf) THROWS(VmiException, Symb
 {
     this->clear();
 
+    try
+    {
+
     VmiStatus status;
 
     VirtAddr64 pspHostSiloGlobalsAddr = EtwSymbols::KSPACE_GLOBAL_VARIABLES[ETW_KSPACE_VAR_SYM__NT__PSP_HOST_SILO_GLOBALS].getAddr() THROWS(SymbolException);
@@ -69,12 +86,25 @@ VOID EtwProviderClassManager::init(IN BOOL useDrakvuf) THROWS(VmiException, Symb
             throw VmiException("Could not access ETW_HASH_BUCKET.EtwTraceGuids", status, providerClassListHeadAddr);
         }
 
+        static constexpr SIZE32 MAX_ETW_GUID_ENTRIES = 65536;
+        SIZE32 entryCount = 0;
+
         while (providerClassStructAddr != providerClassListHeadAddr &&
                providerClassStructAddr != NULLADDR64)
         {
             EtwProviderClass* providerClass = new EtwProviderClass(this->drakvuf, useDrakvuf, providerClassStructAddr) THROWS(VmiException, SymbolException);
 
-            this->providerClassGuidMap[providerClass->getGUID()] = providerClass;
+            GUID providerClassGUID = providerClass->getGUID();
+            Map<GUID, EtwProviderClass*>::iterator existingIter = this->providerClassGuidMap.find(providerClassGUID);
+            if (existingIter != this->providerClassGuidMap.end())
+            {
+                delete providerClass;
+                providerClass = existingIter->second;
+            }
+            else
+            {
+                this->providerClassGuidMap[providerClassGUID] = providerClass;
+            }
             this->providerClassNameMap[providerClass->getName()] = providerClass;
 
             status = vmi_read_64_va(this->vmiLock, providerClassStructAddr, SYSTEM_PROCESS, &providerClassStructAddr);
@@ -82,11 +112,24 @@ VOID EtwProviderClassManager::init(IN BOOL useDrakvuf) THROWS(VmiException, Symb
             {
                 throw VmiException("Could not access ETW_GUID_ENTRY.GuidList", status, providerClassStructAddr);
             }
+
+            entryCount++;
+            if (entryCount >= MAX_ETW_GUID_ENTRIES)
+            {
+                throw VmiException("Exceeded maximum ETW GUID entries while traversing hash bucket. "
+                                   "Possible circular list in guest memory.", VMI_FAILURE, NULLADDR64);
+            }
         }
     }
 
 
     this->registerProviderEnablementCheckTraps() THROWS(SymbolException, TrapManagerException);
+    }
+    catch (...)
+    {
+        this->clear();
+        throw;
+    }
 }
 
 VOID EtwProviderClassManager::clear()
@@ -405,9 +448,9 @@ EventResponse EtwProviderClassManager::on_EtwEventEnabled_triggered(INOUT TrapIn
                 try
                 {
                     UINT32     processID = isWin64UserSpaceAddress(trapInfo->regs->rip) ? trapInfo->proc_data.pid : SYSTEM_PROCESS;
-                    VirtAddr64 retAddr   = this->getFunctionCallReturnAddr(trapInfo);
+                    VirtAddr64 retAddr   = this->getFunctionCallReturnAddr(trapInfo) THROWS(VmiException);
                     (*(this->providerHandleZeroingProtectionMap))[Pair<UINT32, VirtAddr64>(processID, retAddr)]
-                        = providerClassGUID THROWS(VmiException);
+                        = providerClassGUID;
                 }
                 catch(const VmiException& caughtException)
                 {
@@ -421,9 +464,9 @@ EventResponse EtwProviderClassManager::on_EtwEventEnabled_triggered(INOUT TrapIn
             try
             {
                 UINT32     processID = isWin64UserSpaceAddress(trapInfo->regs->rip) ? trapInfo->proc_data.pid : SYSTEM_PROCESS;
-                VirtAddr64 retAddr   = this->getFunctionCallReturnAddr(trapInfo);
+                VirtAddr64 retAddr   = this->getFunctionCallReturnAddr(trapInfo) THROWS(VmiException);
                 providerClassGUID = this->providerHandleZeroingProtectionMap->at(Pair<UINT32, VirtAddr64>(processID, retAddr))
-                                                                                 THROWS(OutOfRangeException, VmiException);
+                                                                                 THROWS(OutOfRangeException);
 
                 if (this->providerHandleZeroingProtectionWarning)
                 {
@@ -623,9 +666,9 @@ EventResponse EtwProviderClassManager::on_EtwProviderEnabled_triggered(INOUT Tra
                 try
                 {
                     UINT32     processID = isWin64UserSpaceAddress(trapInfo->regs->rip) ? trapInfo->proc_data.pid : SYSTEM_PROCESS;
-                    VirtAddr64 retAddr   = this->getFunctionCallReturnAddr(trapInfo);
+                    VirtAddr64 retAddr   = this->getFunctionCallReturnAddr(trapInfo) THROWS(VmiException);
                     (*(this->providerHandleZeroingProtectionMap))[Pair<UINT32, VirtAddr64>(processID, retAddr)]
-                        = providerClassGUID THROWS(VmiException);
+                        = providerClassGUID;
                 }
                 catch(const VmiException& caughtException)
                 {
@@ -639,9 +682,9 @@ EventResponse EtwProviderClassManager::on_EtwProviderEnabled_triggered(INOUT Tra
             try
             {
                 UINT32     processID = isWin64UserSpaceAddress(trapInfo->regs->rip) ? trapInfo->proc_data.pid : SYSTEM_PROCESS;
-                VirtAddr64 retAddr   = this->getFunctionCallReturnAddr(trapInfo);
+                VirtAddr64 retAddr   = this->getFunctionCallReturnAddr(trapInfo) THROWS(VmiException);
                 providerClassGUID = this->providerHandleZeroingProtectionMap->at(Pair<UINT32, VirtAddr64>(processID, retAddr))
-                                                                                 THROWS(OutOfRangeException, VmiException);
+                                                                                 THROWS(OutOfRangeException);
 
                 if (this->providerHandleZeroingProtectionWarning)
                 {
@@ -767,7 +810,7 @@ EventResponse EtwProviderClassManager::on_return_triggered(INOUT TrapInfo* trapI
 
     try
     {
-        this->unregisterEnabledReturnTrap(trapInfo, threadID, irql) THROWS(TrapManagerEsception);
+        this->unregisterEnabledReturnTrap(trapInfo, threadID, irql) THROWS(TrapManagerException);
 
         trapInfo->regs->rax = 0x1;
 

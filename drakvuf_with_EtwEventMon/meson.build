@@ -107,7 +107,7 @@ subdir('src/libinjector')
 subdir('src/libusermode')
 subdir('src/libhook')
 subdir('src/librepl')
-subdir('src/libxxx')
+subdir('src/libhypersis')
 subdir('src/plugins')
 
 if get_option('ipt')

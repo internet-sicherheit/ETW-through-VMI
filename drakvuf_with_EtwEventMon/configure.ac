@@ -608,7 +608,7 @@ AC_ARG_ENABLE([plugin_helloworld],
   [AS_HELP_STRING([--disable-plugin-helloworld],
     [Enable the helloworld example plugin @<:@yes@:>@])],
   [plugin_helloworld="$enableval"],
-  [plugin_helloworld="yes"])
+  [plugin_helloworld="yes"])   
 AM_CONDITIONAL([PLUGIN_HELLOWORLD], [test x$plugin_helloworld = xyes])
 if test x$plugin_helloworld = xyes; then
   AC_DEFINE_UNQUOTED(ENABLE_PLUGIN_HELLOWORLD, 1, "")
@@ -618,7 +618,7 @@ AC_ARG_ENABLE([plugin_etweventmon],
   [AS_HELP_STRING([--disable-plugin-etweventmon],
     [Enable the etweventmon plugin @<:@yes@:>@])],
   [plugin_etweventmon="$enableval"],
-  [plugin_etweventmon="yes"])
+  [plugin_etweventmon="yes"])   
 AM_CONDITIONAL([PLUGIN_ETWEVENTMON], [test x$plugin_etweventmon = xyes])
 if test x$plugin_etweventmon = xyes; then
   AC_DEFINE_UNQUOTED(ENABLE_PLUGIN_ETWEVENTMON, 1, "")
@@ -628,7 +628,7 @@ AC_ARG_ENABLE([plugin_yarascanner],
   [AS_HELP_STRING([--disable-plugin-yarascanner],
     [Enable the yarascanner plugin @<:@yes@:>@])],
   [plugin_yarascanner="$enableval"],
-  [plugin_yarascanner="yes"])
+  [plugin_yarascanner="yes"])   
 AM_CONDITIONAL([PLUGIN_YARASCANNER], [test x$plugin_yarascanner = xyes])
 if test x$plugin_yarascanner = xyes; then
   AC_DEFINE_UNQUOTED(ENABLE_PLUGIN_YARASCANNER, 1, "")
@@ -953,7 +953,7 @@ Unixsocketmon:      $plugin_unixsocketmon
 Rebootmon:          $plugin_rebootmon
 Linkmon:            $plugin_linkmon
 -------------------------------------------------------------------------------
-XXX Plugins
+HypErSIS Plugins
 HelloWorld:         $plugin_helloworld
 EtwEventMon:        $plugin_etweventmon
 YaraScanner:        $plugin_yarascanner

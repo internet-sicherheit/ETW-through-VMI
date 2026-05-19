@@ -1,4 +1,18 @@
-
+/**
+ * HypErSIS DRAKVUF YaraScan Plugin
+ *
+ * This DRAKVUF plugin was created in the HypErSIS reseach project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -11,13 +25,17 @@
 
 #include "plugins/plugins_ex.h"
 
-#include "libxxx/types.h"
+#include "libhypersis/types.h"
 #include "memoryregion.h"
 #include "processlisttraversalcallbackcontext.h"
 #include "vadtreetraversalcallbackcontext.h"
 #include "yaracallbackcontext.h"
 #include "yaraerror.h"
 #include "yaramatch.h"
+
+#include "libhypersis/plugincall/plugincall.h"
+#include "libhypersis/plugincall/plugincallid.h"
+#include "libhypersis/plugincall/plugincallparams.h"
 
 
 
@@ -36,8 +54,12 @@ struct YaraScannerConfig
         CStr rulesPath;
     };
 
+    bool scanOnRequest;
+
     bool scanOnTrigger;
     ArrayList<CppStr> triggerSyscallNames;
+
+    bool scanNow;
     enum {
         PID_NO_FILTER,
         PID_INCLUDE_FILTER,
@@ -132,15 +154,18 @@ private:
     STATUS createYaraAutomatonFromRuleset();
     STATUS loadYaraAutomaton();
 
+    STATUS setupPluginCallHandler();
     STATUS setupScanTrigger();
-    STATUS scanNow();
 
+    STATUS scanNow();
     STATUS scanProcessAddressSpace(IN UINT32 pid);
 
     bool mapMemoryRegion();
     bool gotoNextAccessPointer();
 
 private:
+    STATUS on_externalPlugin_scanProcessAddressSpaceRequested(PluginCallHandlerParams_YaraScanner_ScanProcAddrSpace* params);
+    STATUS on_externalPlugin_scanAllAddressSpacesRequested(PluginCallHandlerParams_YaraScanner_ScanAllAddrSpaces* params);
     EventResponse on_scanTrap_triggered(IN Drakvuf* drak, IN TrapInfo* trapInfo);
     void on_process_visited(IN GuestVirtAddr64 eProcessAddr);
     bool on_vad_visited(IN VadInfo* vadInfo);

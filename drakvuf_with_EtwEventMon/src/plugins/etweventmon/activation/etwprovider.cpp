@@ -1,3 +1,18 @@
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -154,8 +169,8 @@ EtwProvider::~EtwProvider()
 {
     if (this->type == ETW_USER_MODE_PROVIDER)
     {
-        delete this->userModeProviderAttributes.processName;
-        delete this->userModeProviderAttributes.executablePathName;
+        delete[] this->userModeProviderAttributes.processName;
+        delete[] this->userModeProviderAttributes.executablePathName;
     }
 }
 
@@ -242,19 +257,14 @@ VOID EtwProvider::initUserModeProvider(IN Drakvuf* drakvuf, IN BOOL useDrakvuf,
         OFFSET64 eProcessPidPointerOffset = EtwSymbols::STRUCT_MEMBERS[ETW_MEMBER_SYM__NT__EPROCESS__UNIQUE_PROCESS_ID].getOffset() THROWS(SymbolException);
         VirtAddr64 eProcessPidPointerAddr = eProcessAddr + eProcessPidPointerOffset;
 
-        VirtAddr64 pidAddr;
-        status = vmi_read_64_va(vmiLock, eProcessPidPointerAddr, SYSTEM_PROCESS, &pidAddr);
+        UINT64 pidHandle;
+        status = vmi_read_64_va(vmiLock, eProcessPidPointerAddr, SYSTEM_PROCESS, &pidHandle);
         if (status != VMI_SUCCESS)
         {
             throw VmiException("Could not access EPROCESS.UniqueProcessId", status, eProcessPidPointerAddr);
         }
 
-        UINT32 pid;
-        status = vmi_read_32_va(vmiLock, pidAddr, SYSTEM_PROCESS, &pid);
-        if (status != VMI_SUCCESS)
-        {
-            throw VmiException("Could not access *(EPROCESS.UniqueProcessId)", status, pidAddr);
-        }
+        UINT32 pid = (UINT32) pidHandle;
 
         this->userModeProviderAttributes.pid = pid;
 
@@ -275,8 +285,8 @@ VOID EtwProvider::initUserModeProvider(IN Drakvuf* drakvuf, IN BOOL useDrakvuf,
         OFFSET64 unicodeStringLengthOffset = EtwSymbols::STRUCT_MEMBERS[ETW_MEMBER_SYM__NT__UNICODE_STRING__LENGTH].getOffset() THROWS(SymbolException);
         VirtAddr64 imageFileNameSizeAddr = fileObjectFileNameAddr + unicodeStringLengthOffset;
 
-        SIZE64 imageFileNameSize;
-        status = vmi_read_64_va(vmiLock, imageFileNameSizeAddr, SYSTEM_PROCESS, &imageFileNameSize);
+        UINT16 imageFileNameSize;
+        status = vmi_read_16_va(vmiLock, imageFileNameSizeAddr, SYSTEM_PROCESS, &imageFileNameSize);
         if (status != VMI_SUCCESS)
         {
             throw VmiException("Could not access FILE_OBJECT.FileName.Length", status, imageFileNameSizeAddr);
@@ -292,8 +302,13 @@ VOID EtwProvider::initUserModeProvider(IN Drakvuf* drakvuf, IN BOOL useDrakvuf,
             throw VmiException("Could not access FILE_OBJECT.FileName.Buffer", status, imageFileNameBufferAddr);
         }
 
+        if (imageFileNameSize == 0 || imageFileNameSize > 32768)
+        {
+            throw VmiException("FILE_OBJECT.FileName.Length is out of reasonable range.", VMI_FAILURE, imageFileNameAddr);
+        }
+
         CHAR16* imageFileNameCStr16 = (CHAR16*) alloca(imageFileNameSize);
-        status = vmi_read_va(vmiLock, imageFileNameAddr, SYSTEM_PROCESS, imageFileNameSize, &imageFileNameCStr16, nullptr);
+        status = vmi_read_va(vmiLock, imageFileNameAddr, SYSTEM_PROCESS, imageFileNameSize, imageFileNameCStr16, nullptr);
         if (status != VMI_SUCCESS)
         {
             throw VmiException("Could not read 16 Bit string from FILE_OBJECT.FileName.Buffer", status, imageFileNameAddr);
@@ -489,7 +504,7 @@ VOID EtwProvider::print(MODIFY FILE* stream, IN UINT8 indentLevel) const
                 this->userModeProviderAttributes.executablePathName);
         break;
     default:
-        fprintf(stream, "Unkown Provider\n");
+        fprintf(stream, "Unknown Provider\n");
         break;
     }
 }
@@ -515,7 +530,7 @@ VOID EtwProvider::log(IN LoggingType loggingType, IN UINT8 verbosityLevel, IN BO
              this->userModeProviderAttributes.executablePathName);
         break;
     default:
-        LOG(HEAD | FLUSH, "Unkown Provider\n");
+        LOG(HEAD | FLUSH, "Unknown Provider\n");
         break;
     }
 }

@@ -1,4 +1,4 @@
-# DRAKVUF YaraScanner Plugin
+# HypErSIS DRAKVUF YaraScanner Plugin
 
 
 

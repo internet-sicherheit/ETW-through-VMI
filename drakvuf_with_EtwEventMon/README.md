@@ -1,4 +1,6 @@
+# HypErSIS DRAKVUF
 
+[![pipeline status](https://gitlab.internet-sicherheit.de/hypersis/hypersis-testpipeline/badges/main/pipeline.svg)](https://gitlab.internet-sicherheit.de/hypersis/hypersis-testpipeline/-/commits/main) 
 
 
 
@@ -30,7 +32,7 @@ DRAKVUF currently supports:
 
 You can find pre-built Debian packages of the latest DRAKVUF builds at
 https://github.com/tklengyel/drakvuf-builds/releases
-
+ 
 ### Malware analysis
 
 DRAKVUF provides a perfect platform for stealthy malware analysis as its footprint is
@@ -49,4 +51,5 @@ If you would like a full-featured DRAKVUF GUI to setup as automated analysis san
 Installation steps can be found on the project website: [https://drakvuf.com](https://drakvuf.com)
 
 
-
+# HypErSIS DRAKVUF
+![ci/cd](https://gitlab.internet-sicherheit.de/hypersis/hypersis-drakvuf/badges/etw-plugin-feature/pipeline.svg)

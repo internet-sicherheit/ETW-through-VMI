@@ -1,4 +1,18 @@
-
+/**
+ * HypErSIS DRAKVUF ETW Event Monitoring Plugin (EtwEventMon)
+ *
+ * This DRAKVUF plugin was created in the HypErSIS research project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -6,11 +20,11 @@
 #define ETWPROVIDERCLASSMANAGER_H
 
 
-#include "libxxx/types.h"
-#include "libxxx/logging/logger.h"
-#include "libxxx/guid/guid.h"
-#include "libxxx/exception/exception.h"
-#include "libxxx/trap/trapmanager.h"
+#include "libhypersis/types.h"
+#include "libhypersis/logging/logger.h"
+#include "libhypersis/guid/guid.h"
+#include "libhypersis/exception/exception.h"
+#include "libhypersis/trap/trapmanager.h"
 
 #include "../etwsymbols.h"
 #include "../etweventdescriptor.h"
@@ -44,7 +58,7 @@
 // PROVIDER_SET_LEVEL_START_EDIT         PROVIDER  <Guid>  SET  levelFilter        :=  <UnsignedNumber>  START_EDIT
 // PROVIDER_SET_LEVEL_END_EDIT           PROVIDER  <Guid>  SET  levelFilter        :=  <UnsignedNumber>  END_EDIT
 // PROVIDER_SET_LEVEL_COMMIT             PROVIDER  <Guid>  SET  levelFilter        :=  <UnsignedNumber>  COMMIT
-// PROVIDER_SET_ANY_KEYWORDS             PROVIDER  <Guid>  SET  anyKeywordsFilter  :=  <Flags>
+// PROVIDER_SET_ANY_KEYWORDS             PROVIDER  <Guid>  SET  anyKeywordsFilter  :=  <Flags>#include "libhypersis/exception/exception.h"
 // PROVIDER_SET_ALL_KEYWORDS_END_EDIT    PROVIDER  <Guid>  SET  allKeywordsFilter  :=  <Flags>  END_EDIT
 // PROVIDER_SET_ALL_KEYWORDS_COMMIT      PROVIDER  <Guid>  SET  allKeywordsFilter  :=  <Flags>  COMMIT
 // PROVIDER_ADD_ALL_KEYWORDS             PROVIDER  <Guid>  ADD  allKeywordsFilter  <-  <Flags>

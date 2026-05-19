@@ -1,4 +1,18 @@
-
+/**
+ * HypErSIS DRAKVUF YaraScan Plugin
+ *
+ * This DRAKVUF plugin was created in the HypErSIS reseach project.
+ *
+ * @author Alexander Schmitz  (schmitz@internet-sicherheit.de)
+ * @author Artur Leinweber    (leinweber@internet-sicherheit.de)
+ *
+ * @copyright Institut für Internet-Sicherheit, Westfälische Hochschule
+ *
+ * @ref https://threatlab.if-is.net/hypersis
+ *
+ * HypErSIS DRAKVUF is a fork of the origin DRAKVUF VMI solution
+ * by Tamas K Lengyel (github.com/tklengyel/drakvuf)
+ */
 
 
 
@@ -55,6 +69,8 @@ THROWS(STATUS)
 
     this->currentProcessName     = nullptr;
     this->currentProcessPathName = nullptr;
+
+    this->currentAccessList = nullptr;
 
     // only TXT and JSON output formats are supported
     if (outputFormat != OutputFormat::OUTPUT_DEFAULT &&
@@ -147,7 +163,16 @@ THROWS(STATUS)
         throw EXIT_FAILURE;
     }
 
-    // operation mode branching (triggered scanning, demand scanning)
+    // operation mode branching (requested scanning, triggered scanning, immediate scanning)
+    if (this->config.scanOnRequest)
+    {
+        status = this->setupPluginCallHandler();
+        if (status != EXIT_SUCCESS)
+        {
+            PRINT_ERROR("[YaraScanner] Error: could not setup call handler for requests from external plugins (%d) \n", status);
+            throw EXIT_FAILURE;
+        }
+    }
     if (this->config.scanOnTrigger)
     {
         status = this->setupScanTrigger();
@@ -157,7 +182,7 @@ THROWS(STATUS)
             throw EXIT_FAILURE;
         }
     }
-    else
+    if (this->config.scanNow)
     {
         status = this->scanNow();
         if (status != EXIT_SUCCESS)
@@ -165,7 +190,10 @@ THROWS(STATUS)
             PRINT_ERROR("[YaraScanner] Error: could not scan now (%d) \n", status);
             throw EXIT_FAILURE;
         }
-        throw EXIT_SUCCESS;
+        if (!(this->config.scanOnRequest) && !(this->config.scanOnTrigger))
+        {
+            throw EXIT_SUCCESS;
+        }
     }
 }
 
@@ -358,6 +386,30 @@ STATUS YaraScanner::loadYaraAutomaton()
         return status;
     }
     return ERROR_SUCCESS;
+}
+
+
+
+/**
+ *
+ */
+STATUS YaraScanner::setupPluginCallHandler()
+{
+    pluginCallManager.registerFunction<YaraScanner, PluginCallHandlerParams_YaraScanner_ScanProcAddrSpace>(
+        PLUGIN_ID__YARASCANNER,
+        FUNCTION_ID__YARASCANNER__SCAN_PROC_ADDR_SPACE,
+        this,
+        &YaraScanner::on_externalPlugin_scanProcessAddressSpaceRequested
+    );
+
+    pluginCallManager.registerFunction<YaraScanner, PluginCallHandlerParams_YaraScanner_ScanAllAddrSpaces>(
+        PLUGIN_ID__YARASCANNER,
+        FUNCTION_ID__YARASCANNER__SCAN_ALL_ADDR_SPACES,
+        this,
+        &YaraScanner::on_externalPlugin_scanAllAddressSpacesRequested
+    );
+
+    return EXIT_SUCCESS;
 }
 
 
@@ -721,6 +773,39 @@ bool YaraScanner::gotoNextAccessPointer()
         this->currentPage = nullptr;
         return false;
     }
+}
+
+
+
+/**
+ * Callback function that will be called if an external plugin requests
+ * a scan of a specific process address space
+ *
+ * @param[in]  params  pointer to a struct with IN/OUT parameters of the requested function
+ *                     IN UINT32 pid  process id of the process which address space should be scanned
+ *
+ * @return  status code (ERROR_SUCCESS on success)
+ */
+STATUS YaraScanner::on_externalPlugin_scanProcessAddressSpaceRequested(IN PluginCallHandlerParams_YaraScanner_ScanProcAddrSpace* params)
+{
+    return this->scanProcessAddressSpace(params->pid);
+}
+
+
+
+/**
+ * Callback function that will be called if an external plugin requests
+ * a scan of all process address spaces
+ *
+ * @param[in]  params  pointer to a struct with IN/OUT parameters of the requested function
+ *                     NONE
+ *
+ * @return  status code (ERROR_SUCCESS on success)
+ */
+STATUS YaraScanner::on_externalPlugin_scanAllAddressSpacesRequested(IN PluginCallHandlerParams_YaraScanner_ScanAllAddrSpaces* params)
+{
+    UNUSED(params);
+    return this->scanNow();
 }
 
 
