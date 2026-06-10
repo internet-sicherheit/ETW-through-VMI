@@ -6,13 +6,13 @@ HypErSIS DRAKVUF is a fork from the official [DRAKVUF](https://github.com/tkleng
 This fork repository contains a number of modifications, improvements, and plugin extensions that we have made to DRAKVUF as part of the [HypErSIS research project](https://threatlab.if-is.net/hypersis/).
 
 This includes the following:
-* new YaraScanner plugin (VAD-tree aware in memory scanner for virtual process address spaces)
-* new EtwEventMon plugin (live monitoring of Event Tracing for Windows (ETW) events)
-* new LibHypersis with a new TrapManager, InterPluginCall, SymbolManager, Logger
+* new [YaraScanner](src/plugins/yarascanner) plugin (VAD-tree aware in memory scanner for virtual process address spaces)
+* new [EtwEventMon](src/plugins/etweventmon) plugin (live monitoring of Event Tracing for Windows (ETW) events)
+* new [LibHypersis](src/libhypersis) with a new TrapManager, InterPluginCall, SymbolManager, Logger
 * some breaking changes (improvements) to Syscalls and ApiMon plugins and some DRAKVUF libs
-* scripts for extracting a lot of interesting PDBs from target guest Windows and converting them into volatilitiy symbol profiles (JSON) 
-* scripts for XEN/QEMU snapshot management
-* scripts for build, package, installation, uninstallation of DRAKVUF, LibVMI, XEN/QUEMU and their dependencies
+* [scripts for extracting a lot of interesting PDBs from target guest Windows and converting them into volatilitiy symbol profiles (JSON)](rekall)
+* [scripts for XEN/QEMU snapshot management](snapshot)
+* scripts for [build](drakvuf_dev_build.sh), [package](drakvuf_update.sh), [installation](drakvuf_install.sh), [uninstallation](drakvuf_deinstall.sh) of DRAKVUF, LibVMI, XEN/QUEMU and their dependencies
 * support for Ubuntu 24.04
 
 The 3-year joint project [HypErSIS](https://threatlab.if-is.net/hypersis/) is a cooperation of the [ThreatLab working group](https://threatlab.if-is.net/) 
@@ -57,7 +57,7 @@ git submodule update --init
 ./drakvuf_dev_build.sh
 ```
 
-8. (Optional) [add custom aliases](https://gitlab.internet-sicherheit.de/hypersis/hypersis-ifis/-/blob/main/misc/aliases.md?ref_type=heads)
+8. (Optional) [add custom aliases](aliases.md)
 
 
 
