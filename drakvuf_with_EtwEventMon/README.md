@@ -1,11 +1,69 @@
 # HypErSIS DRAKVUF
 
-[![pipeline status](https://gitlab.internet-sicherheit.de/hypersis/hypersis-testpipeline/badges/main/pipeline.svg)](https://gitlab.internet-sicherheit.de/hypersis/hypersis-testpipeline/-/commits/main) 
+GitHub: [internet-sicherheit/hypersis-drakvuf](https://github.com/internet-sicherheit/hypersis-drakvuf)
+
+HypErSIS DRAKVUF is a fork from the official [DRAKVUF](https://github.com/tklengyel/drakvuf) software by Tamas K Lengyel ([@tklengyel](https://github.com/tklengyel)).
+This fork repository contains a number of modifications, improvements, and plugin extensions that we have made to DRAKVUF as part of the [HypErSIS research project](https://threatlab.if-is.net/hypersis/).
+
+This includes the following:
+* new YaraScanner plugin (VAD-tree aware in memory scanner for virtual process address spaces)
+* new EtwEventMon plugin (live monitoring of Event Tracing for Windows (ETW) events)
+* new LibHypersis with a new TrapManager, InterPluginCall, SymbolManager, Logger
+* some breaking changes (improvements) to Syscalls and ApiMon plugins and some DRAKVUF libs
+* scripts for extracting a lot of interesting PDBs from target guest Windows and converting them into volatilitiy symbol profiles (JSON) 
+* scripts for XEN/QEMU snapshot management
+* scripts for build, package, installation, uninstallation of DRAKVUF, LibVMI, XEN/QUEMU and their dependencies
+* support for Ubuntu 24.04
+
+The 3-year joint project [HypErSIS](https://threatlab.if-is.net/hypersis/) is a cooperation of the [ThreatLab working group](https://threatlab.if-is.net/) 
+of the [Institute for Internet Security](https://internet-sicherheit.de/) at the [Westphalian University of Applied Sciences](https://www.w-hs.de/) 
+and [Cyberus Technology GmbH](https://www.cyberus-technology.de/). 
+It is funded by the [German Federal Ministry Research, Technology and Space (BMFTR)](https://www.forschung-it-sicherheit-kommunikationssysteme.de/) under the funding code `16KIS1746`.
+
+
+## Script-Based Installation:
+
+1. get HypErSIS DRAKVUF from GitHub
+```shell
+git clone git@github.com:internet-sicherheit/hypersis-drakvuf.git
+
+cd hypersis-drakvuf
+```
+
+2. checkout the branch which is preperated for setup on Ubuntu 24.04
+```shell
+git checkout ubuntu-24-04
+```
+
+3. initialize the submodules (XEN, LibVMI, Volatility, Dwarf2Json)
+```shell
+git submodule update --init
+```
+
+4. install Drakvuf Dependencies 
+```shell
+./drakvuf_install_dependencies.sh
+```
+
+5. Build and install XEN and Drakvuf
+```shell
+./drakvuf_install.sh
+```
+
+6. reboot with XEN
+
+7. Build HypErSIS Drakvuf
+```shell
+./drakvuf_dev_build.sh
+```
+
+8. (Optional) [add custom aliases](https://gitlab.internet-sicherheit.de/hypersis/hypersis-ifis/-/blob/main/misc/aliases.md?ref_type=heads)
 
 
 
+## Origin DRAKVUF Readme
 
-## DRAKVUF&copy;
+GitHub: [tklengyel/drakvuf](https://github.com/tklengyel/drakvuf)
 
 ### Introduction
 
@@ -51,5 +109,3 @@ If you would like a full-featured DRAKVUF GUI to setup as automated analysis san
 Installation steps can be found on the project website: [https://drakvuf.com](https://drakvuf.com)
 
 
-# HypErSIS DRAKVUF
-![ci/cd](https://gitlab.internet-sicherheit.de/hypersis/hypersis-drakvuf/badges/etw-plugin-feature/pipeline.svg)
