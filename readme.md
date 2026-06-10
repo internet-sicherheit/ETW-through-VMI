@@ -6,12 +6,12 @@ This repository contains anonymized versions of the open source software compone
 
 EtwEventMon is our VMI-based ETW monitor (DRAKVUF plugin), which is deployed on the host side to intercept ETW event signalings from inside a Windows VM and extract related event information live.
 
-We not only provide our DRAKVUF plugin EtwEventMon, but also our entire fork of the DRAKVUF project, including our libXXX (anonymized) and a lot of tooling for better usage.
+We not only provide our DRAKVUF plugin EtwEventMon, but also our entire fork of the DRAKVUF project, including our libHypersis and a lot of tooling for better usage.
 This should simplify reproducibility.
 
-For code and documentation of EtwEventMon see `src/plugins/etweventmon`.
+For code and documentation of EtwEventMon see [`src/plugins/etweventmon`](drakvuf_with_EtwEventMon/src/plugins/etweventmon/).
 
-How to use: `src/plugins/etweventmon/readme.md`
+How to use: [`src/plugins/etweventmon/readme.md`](drakvuf_with_EtwEventMon/src/plugins/etweventmon/readme.md)
 
 
 
