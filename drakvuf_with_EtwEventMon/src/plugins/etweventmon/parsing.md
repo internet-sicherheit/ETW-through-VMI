@@ -4,8 +4,8 @@ Binary representations are used to quickly record and efficiently store large qu
 - Windows stores ETW events using the ETL format (Event Trace Log), which closely corresponds to the binary representation in the ETW session buffers.  
 - The VMI-based solution to capture ETW events of a Windows VM from host developed in the HypErSIS project stores ETW events using the XED format (Extracted Event Data).
   - There are different version of XED
-    - Version 1: XED, output of the [PyKD script `etw-event-extractor`](https://gitlab.internet-sicherheit.de/ma-aschmitz/etw-event-extractor) developed and used as part of Alexander's master's thesis
-    - Version 2: XED2, output of the [DRAKVUF plugin `EtwEventMon`](https://gitlab.internet-sicherheit.de/hypersis/hypersis-drakvuf/-/tree/ubuntu-22-04/src/plugins/etweventmon?ref_type=heads) developed and used as part of the HypErSIS project 
+    - Version 1: XED, output of the [PyKD script `etw-event-extractor`](https://github.com/LexySchmitz/PyKD-ETW-Event-Monitor) developed and used as part of Alexander's master's thesis
+    - Version 2: XED2, output of the [DRAKVUF plugin `EtwEventMon`](https://github.com/internet-sicherheit/drakvuf-etweventmon) developed and used as part of the HypErSIS project 
     - Version 3: XED3, planned version, that reduces redundant data, especially redundant strings (not finished yet)
 
 There are two RUST tools for parsing ETW event data in XED2 or ETL format developed by Marvin Gudel as part of the HypErSIS project. 
