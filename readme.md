@@ -2,7 +2,7 @@
 
 This repository contains anonymized versions of the open source software components we have developed and artifacts from our evaluation experiments as part of our research related to the paper “ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry”.
 
-## [EtwEventMon](drakvuf_with_EtwEventMon/)
+## [HypErSIS DRAKVUF](drakvuf_with_EtwEventMon/) with [EtwEventMon](drakvuf_with_EtwEventMon/src/plugins/etweventmon/)
 
 EtwEventMon is our VMI-based ETW monitor (DRAKVUF plugin), which is deployed on the host side to intercept ETW event signalings from inside a Windows VM and extract related event information live.
 
