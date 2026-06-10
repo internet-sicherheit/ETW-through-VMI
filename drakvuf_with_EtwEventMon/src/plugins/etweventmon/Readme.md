@@ -875,5 +875,5 @@ typedef ExtractionMethod ENUM8_EM;
 ```
 
 * **Examples:**
-  * [xed2_format.pdf](https://gitlab.internet-sicherheit.de/hypersis/hypersis-drakvuf/-/blob/etw-plugin-feature/src/plugins/etweventmon/xed2_format.pdf?ref_type=heads)
-  * [etw.xed2](https://gitlab.internet-sicherheit.de/hypersis/hypersis-drakvuf/-/blob/etw-plugin-feature/src/plugins/etweventmon/etw.xed2?ref_type=heads)
+  * [xed2_format.pdf](xed2_format.pdf)
+  * [etw.xed2](etw.xed2)
