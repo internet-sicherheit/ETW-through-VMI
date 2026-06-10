@@ -1,5 +1,5 @@
 
-# ETW Event Monitor (EtwEventMon)
+# HypErSIS DRAKVUF ETW Event Monitor Plugin (EtwEventMon)
 
 ## CLI
 
