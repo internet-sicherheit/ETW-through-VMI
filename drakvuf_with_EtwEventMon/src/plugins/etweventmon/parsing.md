@@ -10,8 +10,8 @@ Binary representations are used to quickly record and efficiently store large qu
 
 There are two RUST tools for parsing ETW event data in XED2 or ETL format developed by Marvin Gudel as part of the HypErSIS project. 
 The applications convert the binary event data streams from pipes or files into a human-readable JSON representations.
-- [etl-to-json](https://gitlab.internet-sicherheit.de/wissvert-mgudel/etl-to-json)
-- [xed2json](https://gitlab.internet-sicherheit.de/wissvert-mgudel/xed2json)
+- [etl-to-json](FIXME/etl-to-json)
+- [xed2json](FIXME/xed2json)
  
 
 ## Parsing of VMI-based captured ETW events (XED2 files)
@@ -62,7 +62,7 @@ export RUST_BACKTRACE=1
 
 1. clone taeget repo from our GitLab
 ```
-git clone git@gitlab.internet-sicherheit.de:wissvert-mgudel/xed2json.git
+git clone FIXME/xed2json.git
 ```
 
 2. enter the directory
@@ -75,25 +75,12 @@ cd xed2json
 cargo build
 ```
 
-## Error
-
-An error may occur during the build process because Cargo cannot pull repos of the dependencies from our GitLab because it can not use the SSH key to login.
-
-Workaround:
-```
-cd $XED2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo clean
-```
-
-```
-cd $XED2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo build
-```
-
 
 # Build `etl-to-json`
 
 1. clone taeget repo from our GitLab
 ```
-git clone git@gitlab.internet-sicherheit.de:wissvert-mgudel/etl-to-json.git
+git clone FIXME/etl-to-json.git
 ```
 
 2. enter the directory
@@ -104,19 +91,6 @@ cd etl-to-json
 3. build the application (repos of dependencies will be cloned from the remote ones)
 ```
 cargo build
-```
-
-## Error
-
-An error may occur during the build process because Cargo cannot pull repos of the dependencies from our GitLab because it can not use the SSH key to login.
-
-Workaround:
-```
-cd $ETL2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo clean
-```
-
-```
-cd $ETL2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo build
 ```
 
 ---
@@ -233,7 +207,7 @@ alias etl2json-dev-build="cd $ETL2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo
   - This C# library is open source: [Microsoft perfview RegisteredTraceEventParser.cs](https://github.com/microsoft/perfview/blob/main/src/TraceEvent/RegisteredTraceEventParser.cs)
   - The function has some bugs and produces a malformed XML manifest
   - It is quite easy to recognize and fix when you look at the contents of the file as a human being.
-3. add the manifest file to the [win-etw-event-rs/manifest/enabled](https://gitlab.internet-sicherheit.de/wissvert-mgudel/win-etw-event-rs/-/tree/main/manifest/enabled?ref_type=heads) folder of the [win-etw-event-rs repo](https://gitlab.internet-sicherheit.de/wissvert-mgudel/win-etw-event-rs)
+3. add the manifest file to the [win-etw-event-rs/manifest/enabled](FIXME/win-etw-event-rs/-/tree/main/manifest/enabled?ref_type=heads) folder of the [win-etw-event-rs repo](FIXME/win-etw-event-rs)
 4. update the `win-etw-event` crate of `xed2json` or `etl-to-json`
   - `cargo update win-etw-event`
   - `cd $XED2JSON_PATH; eval \`ssh-agent -s\`; ssh-add; cargo upadte win-etw-event`
