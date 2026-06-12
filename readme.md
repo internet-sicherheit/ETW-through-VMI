@@ -2,16 +2,25 @@
 
 This repository contains the open source software components we have developed and artifacts from our evaluation experiments as part of our research related to the paper “ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry”.
 
+
+
 ## [HypErSIS DRAKVUF](drakvuf_with_EtwEventMon/) with [EtwEventMon](drakvuf_with_EtwEventMon/src/plugins/etweventmon/)
 
 EtwEventMon is our VMI-based ETW monitor (DRAKVUF plugin), which is deployed on the host side to intercept ETW event signalings from inside a Windows VM and extract related event information live.
 
-We not only provide our DRAKVUF plugin EtwEventMon, but also our entire fork of the DRAKVUF project, including our libHypersis and a lot of tooling for better usage.
+We not only provide our DRAKVUF plugin EtwEventMon, but also HypErSIS-DRAKVUF our entire fork of the DRAKVUF project, including our LibHypersis and a lot of tooling for better usage.
 This should simplify reproducibility.
 
 For code and documentation of EtwEventMon see [`src/plugins/etweventmon`](drakvuf_with_EtwEventMon/src/plugins/etweventmon/).
 
-How to use: [`src/plugins/etweventmon/readme.md`](drakvuf_with_EtwEventMon/src/plugins/etweventmon/readme.md)
+For code and documentation of LibHypersis see [`src/libhypersis`](drakvuf_with_EtwEventMon/src/libhypersis/).
+
+How to use EtwEventMon: [`src/plugins/etweventmon/readme.md`](drakvuf_with_EtwEventMon/src/plugins/etweventmon/readme.md)
+
+You can also find EtwEventMon and HypErSIS-DRAKVUF separately on GitHub: 
+* GitHub: [DRAKVUF-EtwEventMon](https://github.com/internet-sicherheit/drakvuf-etweventmon)
+* GitHub: [HypErSIS-DRAKVUF](https://github.com/internet-sicherheit/hypersis-drakvuf)
+However, this repository contains the exact versions of EtwEventMon and HypErSIS-DRAKVUF that were used to conduct the research experiments of “ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry” and were submitted to the reviewers.  
 
 
 
@@ -25,8 +34,9 @@ We provide the two ETW event data parser and converter applications [`xed2json`]
 
 ## [EtwStim](EtwStim/)
 
-ETWStim is a software that performs various deterministic workloads and logs them neatly.
+EtwStim is a software that performs various deterministic workloads and logs them neatly.
 The workloads can be used as clean ground truth for the occurrence of deterministic sequences of ETW events.
+
 
 
 ## [Evaluation](evaluation/)
