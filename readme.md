@@ -1,6 +1,6 @@
 # ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry
 
-This repository contains anonymized versions of the open source software components we have developed and artifacts from our evaluation experiments as part of our research related to the paper “ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry”.
+This repository contains the open source software components we have developed and artifacts from our evaluation experiments as part of our research related to the paper “ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry”.
 
 ## [HypErSIS DRAKVUF](drakvuf_with_EtwEventMon/) with [EtwEventMon](drakvuf_with_EtwEventMon/src/plugins/etweventmon/)
 
