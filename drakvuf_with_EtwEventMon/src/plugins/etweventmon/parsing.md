@@ -85,7 +85,7 @@ git clone git@github.com:internet-sicherheit/etl2json.git
 
 2. enter the directory
 ```
-cd etl-to-json
+cd etl2json
 ```
 
 3. build the application (repos of dependencies will be cloned from the remote ones)
@@ -189,8 +189,8 @@ alias xed2json-dev-build="cd $XED2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo
 
 ETL2JSON_PATH=~/etl2json
 
-alias etl2jsonDev="$ETL2JSON_PATH/target/debug/etl-to-json"
-alias etl2json-dev="$ETL2JSON_PATH/target/debug/etl-to-json"
+alias etl2jsonDev="$ETL2JSON_PATH/target/debug/etl2json"
+alias etl2json-dev="$ETL2JSON_PATH/target/debug/etl2json"
 
 alias etl2jsonDevBuild="cd $ETL2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo build"
 alias etl2json-dev-build="cd $ETL2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo build"
