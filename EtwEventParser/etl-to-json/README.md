@@ -1,11 +1,11 @@
-# etl-to-json
+# etl2json
 
-Convert etl files to JSON.
+Convert ETL files to JSON.
 
 ## Usage
 
 ```bash
-etl-to-json --pretty mytracelog.etl humanreadable.json
+etl2json --pretty mytracelog.etl humanreadable.json
 ```
 
-Type `etl-to-json -h` to display a help.
+Type `etl2json -h` to display a help.
