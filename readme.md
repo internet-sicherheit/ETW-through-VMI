@@ -27,9 +27,18 @@ However, this repository contains the exact versions of EtwEventMon and HypErSIS
 
 ## [EtwEventParser](EtwEventParser/)
 
-To parse the ETW event data extracted via VMI and convert it to JSON, we developed a parser software.
+To parse the ETW event data extracted via VMI (XED2) and convert it to JSON, we developed a parser software.
 
-We provide the two ETW event data parser and converter applications [`xed2json`](EtwEventParser/xed2json/) and [`etl-to-json`](EtwEventParser/etl-to-json/) with the 3 libraries [`etw-manifest`](EtwEventParser/etw-manifest/), [`win-etl-rs`](EtwEventParser/win-etl-rs/), and [`win-etw-event-rs`](EtwEventParser/win-etw-event-rs/).
+We provide the two ETW event data parser and converter applications [`xed2json`](EtwEventParser/xed2json/) and [`etl2json`](EtwEventParser/etl-to-json/) with the 3 libraries [`win-etl`](EtwEventParser/win-etl-rs/), [`win-etw-event`](EtwEventParser/win-etw-event-rs/), and  [`win-etw-manifest`](EtwEventParser/etw-manifest/).
+
+You can also find all 5 packages separately on GitHub:
+* GitHub: [`xed2json`](https://github.com/internet-sicherheit/xed2json)
+* GitHub: [`etl2json`](https://github.com/internet-sicherheit/etl2json)
+* GitHub: [`win-etl`](https://github.com/internet-sicherheit/win-etl-rs)
+* GitHub: [`win-etw-event`](https://github.com/internet-sicherheit/win-etw-event-rs)
+* GitHub: [`win-etw-manifest`](https://github.com/internet-sicherheit/win-etw-manifest-rs)
+
+However, this repository contains the exact versions of `xed2json`, `etl2json`, `win-etl`, `win-etw-event` and `win-etw-manifest` that were used to conduct the research experiments of “ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry” and were submitted to the reviewers.  
 
 
 
