@@ -29,7 +29,7 @@ However, this repository contains the exact versions of EtwEventMon and HypErSIS
 
 To parse the ETW event data extracted via VMI (XED2) and convert it to JSON, we developed a parser software.
 
-We provide the two ETW event data parser and converter applications [`xed2json`](EtwEventParser/xed2json/) and [`etl2json`](EtwEventParser/etl-to-json/) with the 3 libraries [`win-etl`](EtwEventParser/win-etl-rs/), [`win-etw-event`](EtwEventParser/win-etw-event-rs/), and  [`win-etw-manifest`](EtwEventParser/etw-manifest/).
+We provide the two ETW event data parser and converter applications [`xed2json`](EtwEventParser/xed2json/) and [`etl2json`](EtwEventParser/etl2json/) with the 3 libraries [`win-etl`](EtwEventParser/win-etl-rs/), [`win-etw-event`](EtwEventParser/win-etw-event-rs/), and  [`win-etw-manifest`](EtwEventParser/win-etw-manifest-rs/).
 
 You can also find all 5 packages separately on GitHub:
 * GitHub: [`xed2json`](https://github.com/internet-sicherheit/xed2json)
