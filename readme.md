@@ -15,7 +15,7 @@ For code and documentation of EtwEventMon see [`src/plugins/etweventmon`](drakvu
 
 For code and documentation of LibHypersis see [`src/libhypersis`](drakvuf_with_EtwEventMon/src/libhypersis/).
 
-How to use EtwEventMon: [`src/plugins/etweventmon/readme.md`](drakvuf_with_EtwEventMon/src/plugins/etweventmon/readme.md)
+How to use EtwEventMon: [`src/plugins/etweventmon/readme.md`](drakvuf_with_EtwEventMon/src/plugins/etweventmon/Readme.md)
 
 You can also find EtwEventMon and HypErSIS-DRAKVUF separately on GitHub: 
 * GitHub: [DRAKVUF-EtwEventMon](https://github.com/internet-sicherheit/drakvuf-etweventmon)
