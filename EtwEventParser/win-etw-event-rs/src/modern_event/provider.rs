@@ -13,4 +13,4 @@ mod win_kernel_network;
 pub use win_kernel_network::*;
 
 #[cfg(feature = "proc-etw-manifest")]
-proc_etw_manifest::include_manifests!("./manifest/enabled");
+proc_win_etw_manifest::include_manifests!("./manifest/enabled");
