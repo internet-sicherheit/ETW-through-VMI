@@ -208,7 +208,7 @@ alias etl2json-dev-build="cd $ETL2JSON_PATH; eval `ssh-agent -s`; ssh-add; cargo
   - The function has some bugs and produces a malformed XML manifest
   - It is quite easy to recognize and fix when you look at the contents of the file as a human being.
 3. add the manifest file to the [win-etw-event-rs/manifest/enabled](https://github.com/internet-sicherheit/win-etw-event-rs/tree/main/manifest/enabled) folder of the [win-etw-event-rs repo](https://github.com/internet-sicherheit/win-etw-event-rs)
-4. update the `win-etw-event` crate of `xed2json` or `etl-to-json`
+4. update the `win-etw-event` crate of `xed2json` or `etl2json`
   - `cargo update win-etw-event`
   - `cd $XED2JSON_PATH; eval \`ssh-agent -s\`; ssh-add; cargo upadte win-etw-event`
   - `cd $ETL2JSON_PATH; eval \`ssh-agent -s\`; ssh-add; cargo upadte win-etw-event`
