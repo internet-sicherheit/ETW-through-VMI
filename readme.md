@@ -1,6 +1,6 @@
 # ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry
 
-This repository contains the open source software components we have developed and artifacts from our evaluation experiments as part of our research related to the paper “ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry”.
+This repository contains the open source software components we have developed and artifacts from our evaluation experiments as part of our research related to the paper [ETW through VMI: Hypervisor‑Level Collection of Windows ETW Telemetry](https://threatlab.if-is.net/hypersis/) published at the [23rd Conference on Detection of Intrusions and Malware & Vulnerability Assessment (DIMVA '26)](https://www.dimva.org/dimva2026/).
 
 
 
